@@ -4,11 +4,11 @@
 
 [日本語で読む](#日本語) · [Numerical results](docs/numerical-results.md) · [Run locally](#run-locally)
 
-**Does a larger drop in knot energy mean a larger change in the persistence diagram?** This experiment tracks a polygonal knot as it deforms. It measures both the energy of the polygon and how long loops persist as balls around its vertices grow. The second measurement comes from one-dimensional persistent homology (PH).
+**When knot energy decreases, how much does the persistence diagram change?** We track a polygonal knot as it deforms. At each saved step, we measure its energy and compute one-dimensional persistent homology (PH). The persistence diagram records the radii at which loops appear and disappear as balls centered on the vertices grow.
 
 [![A trefoil deforms alongside its persistence diagram and energy history](docs/assets/energy-ph-evolution.gif)](docs/assets/energy-ph-evolution.mp4)
 
-The animation starts with a 34-vertex lattice trefoil. The blue curve shows the current shape and the dashed gray curve shows the initial shape. Each point in the upper-right diagram represents a loop. Points farther from the diagonal represent loops that persist over a wider range of radii. The lower-right plot tracks energy relative to its initial value.
+The animation starts with a 34-vertex lattice trefoil. The solid blue curve shows the current shape. The dashed gray curve marks the starting shape. In the upper-right diagram, each point represents a loop. The farther a point lies from the diagonal, the wider the range of radii over which the loop persists. The lower-right plot shows the energy relative to its initial value.
 
 This run uses a [Fukuhara-type energy](docs/fukuhara-type-energy.md) with exponent $a=3$. It stops when the projected gradient norm reaches $0.1$ or less. That stopping rule alone cannot establish that the final shape minimizes the energy.
 
@@ -22,15 +22,15 @@ A separate comparison used [Scholtes’ discrete Möbius energy](docs/scholtes-m
 | Figure-eight | 39.03% | 0.01216 |
 | Cinquefoil | 23.16% | 0.01516 |
 
-The figure-eight had the largest relative drop in energy, while the cinquefoil had the largest shift in its persistence diagram. These three runs alone cannot establish a general relationship between the two measurements.
+The figure-eight lost the largest percentage of its energy. The cinquefoil had the largest bottleneck distance. Three runs are too few to establish a general relationship between these measurements.
 
 ## How the experiment works
 
-1. Start with a closed polygon. For steepest descent, the C++20 solver projects the energy gradient onto the tangent space of the constraints and restores edge lengths and closure after a trial step.
-2. For each accepted step, check a numerical lower bound on the separation of nonadjacent edges throughout the update. A positive bound passes the no-crossing check.
-3. At each saved frame, Python computes PH from the vertex positions. Compare the resulting diagrams across time, initial shapes and discretizations.
+1. Start with a closed polygon. For steepest descent, the C++20 solver projects the energy gradient onto the tangent space of the constraint manifold. After a trial step, it restores the edge lengths and closes the polygon.
+2. Before accepting a step, the solver checks that nonadjacent edges stay apart as the vertices move along straight lines to their trial positions. Both the numerical lower bound along that path and the separation at the trial position must be positive.
+3. Python computes PH from the vertex positions in each saved frame. You can compare the diagrams across time, starting shapes, and discretizations.
 
-The computations use double precision. The separation check provides numerical evidence only. It gives no formal certificate of knot type, and point-cloud PH cannot identify knot type on its own.
+The solver uses double precision. The separation check gives numerical evidence that the edges stayed apart, but it cannot prove that the knot type was preserved. Point-cloud PH alone cannot identify the knot type either.
 
 ## Run locally
 
@@ -46,16 +46,16 @@ The author’s code and other original material are available under the [GNU GPL
 
 ## 日本語
 
-> 結び目をほどかずに形だけを変えたとき、自己反発エネルギーと「穴の見え方」はどう動くのか
+> 自己交差を監視しながら結び目のエネルギーを下げると、頂点を中心に広げた球が作る穴はどう変化するか。
 
 [冒頭のアニメーションを見る](#numerical-knot-energy-and-persistence) · [動画を開く](docs/assets/energy-ph-evolution.mp4)
 
-この動画は、34 頂点の格子三葉結び目を出発点に、指数 $a=3$ の Fukuhara 型エネルギーを下げながら形状と点群 PH を同時に追った例である。射影勾配ノルムが $0.1$ 以下になるまで計算し、最初と最後のフレームを長めに止めている。冒頭の画像を選ぶと、GitHub 上で H.264 MP4 を再生できる。
+動画では、34 頂点の格子三葉結び目から出発し、指数 $a=3$ の Fukuhara 型エネルギーを下げる。各時点の形状と、頂点の配置から求めた 1 次のパーシステントホモロジー（PH）を並べて表示した。変形の前後を見比べやすいように、最初と最後のフレームを長めに表示している。冒頭の画像を選ぶと、GitHub 上で H.264 形式の MP4 動画を再生できる。
 
 ### 動画の読み方
 
-- 左の青い実線が現在形状、灰色の破線が変形前の形状である。フレーム 0 では両者が重なる。
-- 右上の各点は、頂点点群を半径 $r$ の球で太らせたときに現れる 1 次元の穴を表す。対角線から遠い点ほど、その穴が長い半径区間で残る。
+- 左の青い実線は変形中の形状、灰色の破線は初期形状を示す。フレーム 0 では両者が重なる。
+- 右上の図では、各頂点を中心とする半径 $r$ の球の和集合に現れる 1 次元の穴を、点で表す。対角線から遠い点ほど、穴が残る半径の範囲が広い。
 - 右下は初期エネルギーを 1 とした履歴である。薄い線は全履歴、水色の線は現在までの履歴を表す。
 
 | 動画中の表示 | 意味 |
@@ -65,13 +65,13 @@ The author’s code and other original material are available under the [GNU GPL
 | `PH SHIFT FROM START` | 現在とフレーム 0 の図で点を最適に対応させたときの最大ずれ（Bottleneck 距離）。0 なら同じ図 |
 | `NO-CROSSING MARGIN` | 直前の更新経路で非隣接辺が交差しないための数値的な下界。正なら、この十分条件を通過した |
 
-この動画の計算は固定したステップ数で打ち切らず、射影勾配ノルムが指定した閾値へ達するまで追跡する。終端形状はこの条件で得た数値的な停留点であり、局所または大域的なミニマイザーとはみなしていない。後段の小規模な比較表は、条件をそろえるため固定 16 受理ステップで計算している。
+動画の計算は、射影勾配のノルムが $0.1$ 以下になった時点で止めた。最終形状はこの基準で得た数値的な停留点であり、局所的にも大域的にもエネルギーが最小だとは結論できない。後の比較表では条件をそろえるため、どの結び目も 16 回の更新を受理した時点で計算を止めた。
 
-このリポジトリは、折れ線結び目の数値変形と点群のパーシステントホモロジー（persistent homology; PH）を一緒に眺めるための個人的な計算実験である。C++ でエネルギーと制約付き最適化を計算し、Python で PH、統計量、図、動画を作る。
+この個人研究では、折れ線で表した結び目の変形と点群のパーシステントホモロジー（persistent homology）を比較する。C++ でエネルギーの計算と制約付き最適化を行い、Python で PH と統計量を計算して図や動画を作成する。
 
 ## 実験の流れ
 
-このリポジトリで試したいことは、「結び目をほどかないよう監視しながら形を滑らかにし、その途中で点群の穴の見え方がどう変わるかを測る」ことである。処理は次の順に分けている。
+計算では、自己交差を監視しながら結び目を滑らかにし、変形の途中で穴が現れる半径と消える半径がどう変わるかを調べる。
 
 1. 格子結び目、grid diagram、媒介曲線などから閉多角形を作る。
 2. C++ で辺長と閉路条件を保ちながらエネルギーを下げる。
@@ -80,7 +80,7 @@ The author’s code and other original material are available under the [GNU GPL
 
 ![入力からエネルギー変形、PH、可視化までの流れ](docs/assets/data-flow.svg)
 
-PH は結び目型の判定器ではない。同じ結び目型でも形が違えば図は変わり、エネルギーが下がっても PH の要約値が単調に動くとは限らない。そのずれも含めて眺めるのが、この計算の狙いである。
+PH だけでは結び目の型を判定できない。同じ型でも形状が違えば PH 図は変わり、エネルギーが下がっても PH の要約値が単調に変化するとは限らない。この実験では、両者の変化がどこでずれるかも調べる。
 
 ![エネルギー降下とパーシステンス図の変化](docs/assets/energy-ph-comparison.svg)
 
@@ -88,7 +88,7 @@ PH は結び目型の判定器ではない。同じ結び目型でも形が違�
 
 32 頂点、16 受理ステップの小規模例では、Scholtes エネルギーは三葉結び目で 6.97%、8 の字結び目で 39.03%、五葉結び目で 23.16% 下がった。一方、初期 PH 図から終端 PH 図までの Bottleneck 距離は、それぞれ 0.00464、0.01216、0.01516 だった。
 
-この三例だけでも、エネルギー変化が最大だった 8 の字結び目と、PH 図の移動が最大だった五葉結び目は一致しない。有限計算から一般則は引き出せないが、「エネルギーを下げること」と「点群の穴の見え方が変わること」を別々に測る理由はここにある。条件と全数値は [数値計算の比較](docs/numerical-results.md) に掲載している。
+エネルギーの低下率は 8 の字結び目で最大だったが、PH 図の Bottleneck 距離は五葉結び目で最大だった。このように順位が異なるため、エネルギーの低下率と PH 図の変化は別々に測る。この 3 例だけから両者の一般的な関係は結論できない。計算条件と全数値は [数値計算の比較](docs/numerical-results.md) に掲載している。
 
 研究全体の説明順、比較条件、次の作業と完了条件は [研究の主題と検証計画](docs/research-plan.md) にまとめている。既存例の観察を、初期値と数値条件への依存の検証へつなぐ。
 
