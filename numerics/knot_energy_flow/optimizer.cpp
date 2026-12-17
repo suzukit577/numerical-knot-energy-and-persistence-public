@@ -1,5 +1,5 @@
-// 最適化法に共通する勾配、候補検査、ベクトル演算と生成処理を実装する
-// 個別の探索方向と受理則は各アルゴリズムのモジュールへ委ねる
+// Share gradient calculations, trial checks, vector operations and optimizer construction.
+// Each algorithm defines its own direction and acceptance rule.
 
 #include "optimizer.hpp"
 
@@ -31,7 +31,7 @@ namespace phk::flow
     double OptimizerBase::gradient_norm(const ClosedPolygon &polygon) const
     {
         EdgeVector gradient;
-        // 焼きなまし法でも同じ診断量を出し、手法間の比較列を欠損させない
+        // Compute the same diagnostics for annealing to keep comparison columns complete.
         return riemannian_gradient(polygon, gradient) ? vector_norm(gradient)
                                                       : std::numeric_limits<double>::quiet_NaN();
     }
@@ -40,7 +40,7 @@ namespace phk::flow
                                             EdgeVector &gradient) const
     {
         EdgeVector ambient;
-        // 目的関数は周囲空間の微分、manifold は制約に沿う成分という責務分担を保つ
+        // The objective supplies the ambient derivative. The manifold extracts its tangent part.
         return energy_.ambient_edge_gradient(polygon, ambient) &&
                manifold_.project_tangent(polygon, ambient, gradient);
     }
@@ -49,7 +49,7 @@ namespace phk::flow
     {
         if (!initial_gradient_norm_)
         {
-            // 各最適化器の最初のリーマン勾配を相対停止条件の基準に固定する
+            // Use each optimizer's first Riemannian gradient as its relative stopping reference.
             initial_gradient_norm_ = norm;
         }
         const double relative_threshold =
@@ -63,8 +63,8 @@ namespace phk::flow
                                    TransitionSafety &safety,
                                    RetractionStatistics &retraction_statistics) const
     {
-        // 候補は制約回復、残差確認、連続変形の安全性の順に検査する
-        // この順序により、不正な多角形を高価な辺間距離検査へ渡さない
+        // Restore constraints, check residuals, then check the continuous deformation.
+        // This order keeps invalid polygons out of the expensive distance test.
         if (!manifold_.retract(polygon, direction, step_size, candidate, &retraction_statistics) ||
             manifold_.constraint_error(candidate) > 1e-10 * edge_length_)
         {
@@ -78,7 +78,8 @@ namespace phk::flow
     {
         if (first.size() != second.size())
         {
-            // 次元不一致を 0 とすると共役係数や停止判定が成立したように見える
+            // A zero on dimension mismatch could pass a stopping test or yield a misleading
+            // coefficient.
             return std::numeric_limits<double>::quiet_NaN();
         }
         double result = 0.0;
@@ -92,7 +93,7 @@ namespace phk::flow
     double OptimizerBase::vector_norm(const EdgeVector &values)
     {
         const double squared_norm = inner_product(values, values);
-        // NaN を 0 に丸めると不正な勾配を停留点と誤認するため、そのまま失敗側へ伝える
+        // Propagate NaN as a failure. Clamping to zero could imply spurious stationarity.
         return std::isfinite(squared_norm) && squared_norm >= 0.0
                    ? std::sqrt(squared_norm)
                    : std::numeric_limits<double>::quiet_NaN();
@@ -118,7 +119,7 @@ namespace phk::flow
                                                      const TopologyGuard &topology_guard,
                                                      double edge_length, OptimizerSettings settings)
     {
-        // 具象クラスの選択は factory に限定し、実験ループは同じ状態遷移を使う
+        // Only the factory selects concrete classes. All share the same experiment loop.
         switch (settings.method)
         {
         case OptimizationMethod::gradient_descent:
@@ -134,4 +135,4 @@ namespace phk::flow
         return nullptr;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

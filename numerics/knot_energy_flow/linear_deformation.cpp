@@ -1,5 +1,5 @@
-// 正の行列式をもつ上三角線形写像を閉多角形へ適用する
-// 変形後の全長を 1 にそろえ、写像全体の行列式も同じ尺度で返す
+// Apply an upper triangular linear map with positive determinant to a closed polygon.
+// Normalize the resulting length to one and report the determinant including that scaling.
 
 #include "linear_deformation.hpp"
 
@@ -29,7 +29,7 @@ namespace phk::flow
 
         Vec3 apply_positive_map(const Vec3 &point, double parameter)
         {
-            // 上三角部分の行列式は対角成分の積 exp(0.30 * parameter) になる
+            // The product of the diagonal entries is exp(0.30 * parameter).
             const double dx = std::exp(0.55 * parameter);
             const double dy = std::exp(-0.40 * parameter);
             const double dz = std::exp(0.15 * parameter);
@@ -39,7 +39,7 @@ namespace phk::flow
                 dz * point.z(),
             };
         }
-    } // 名前空間
+    } // namespace
 
     PositiveLinearDeformation::PositiveLinearDeformation(ClosedPolygon base_polygon)
         : centered_base_(centered_vertices(base_polygon))
@@ -55,8 +55,8 @@ namespace phk::flow
             transformed.push_back(apply_positive_map(vertex, parameter));
         }
 
-        // 理論上は線形写像が重心 0 を保つが、浮動小数点の総和誤差をフレーム間で
-        // 持ち越さないため、出力前に重心をもう一度そろえる
+        // A linear map preserves a zero centroid in exact arithmetic. Recenter before output
+        // to prevent summation errors from carrying over between frames.
         ClosedPolygon centered(centered_vertices(ClosedPolygon(std::move(transformed))));
         const double scale = 1.0 / centered.length();
         std::vector<Vec3> normalized = centered.vertices();
@@ -65,9 +65,9 @@ namespace phk::flow
             vertex *= scale;
         }
 
-        // 3 次元の一様拡大縮小は行列式へ scale^3 を乗じる
+        // Uniform scaling in three dimensions multiplies the determinant by scale^3.
         const double determinant = std::exp(0.30 * parameter) * scale * scale * scale;
         return {ClosedPolygon(std::move(normalized)), determinant};
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

@@ -1,5 +1,5 @@
-// 射影勾配方向に沿う候補生成と二つの刻み規則を実装する
-// 固定刻みは比較基準として残し、backtracking だけに目的関数の減少を課す
+// Generate projected gradient trials under two step rules.
+// Only backtracking requires a decrease. Fixed steps provide a baseline.
 
 #include "projected_gradient_descent.hpp"
 
@@ -40,7 +40,7 @@ namespace phk::flow
             result.status = OptimizationStatus::invalid_gradient;
             return result;
         }
-        // 相対エネルギー差ではなく、多様体上の一階停留条件で収束を判定する
+        // Use first-order stationarity on the manifold to test convergence.
         if (gradient_converged(norm))
         {
             result.status = OptimizationStatus::gradient_tolerance;
@@ -57,8 +57,8 @@ namespace phk::flow
         {
             value = -value;
         }
-        // backtracking の初期候補は最大辺変位を辺長の一定割合に合わせる
-        // 固定刻みだけは比較対象の定義を変えないため、入力値をそのまま使う
+        // Start backtracking with the largest edge displacement at a fixed fraction of edge length.
+        // Use the fixed step verbatim to preserve the historical comparison.
         double step_size = settings_.step_rule == StepRule::fixed
                                ? settings_.fixed_step_size
                                : settings_.initial_displacement_fraction * edge_length_ / maximum;
@@ -72,7 +72,8 @@ namespace phk::flow
             TransitionSafety safety;
             RetractionStatistics retraction_statistics;
             ++result.retraction_attempts;
-            // エネルギーを評価する前に制約とアンビエント・イソトピーの十分条件を確認する
+            // Check constraints and a sufficient condition for ambient isotopy before evaluating
+            // energy.
             const CandidateStatus candidate_status = check_candidate(
                 polygon, direction, step_size, candidate, safety, retraction_statistics);
             result.retraction_newton_iterations += retraction_statistics.newton_iterations;
@@ -92,7 +93,8 @@ namespace phk::flow
             {
                 const double candidate_energy = energy_.value(candidate);
                 ++result.energy_evaluations;
-                // 固定刻みは修論時の比較対象なので、有限性と幾何安全性だけを要求する
+                // The thesis baseline requires only finiteness and geometric safety at a fixed
+                // step.
                 const bool energy_accepted = settings_.step_rule == StepRule::fixed
                                                  ? std::isfinite(candidate_energy)
                                                  : candidate_energy < current_energy;
@@ -110,7 +112,7 @@ namespace phk::flow
             }
             if (settings_.step_rule == StepRule::backtracking)
             {
-                // 二分縮小は単調で、失敗候補が生じても同じ降下方向を保つ
+                // Halving the step after a failed trial preserves the descent direction.
                 step_size *= 0.5;
             }
         }
@@ -118,4 +120,4 @@ namespace phk::flow
         return result;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

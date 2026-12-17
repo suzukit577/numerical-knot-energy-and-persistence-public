@@ -1,6 +1,6 @@
-"""保存済みの多角形と PH 図を、同じフレーム番号で同期表示する
+"""Show each saved polygon alongside the persistence diagram for the same frame.
 
-データ読込と時系列要約は別モジュールへ残し、Plotly のアニメーション状態の構築に絞る
+Build the Plotly animation here. Separate modules load the data and summarize the time series.
 """
 
 import numpy as np
@@ -15,10 +15,10 @@ def synchronized_deformation_figure(
     pairs: pd.DataFrame,
     summary: pd.DataFrame,
 ) -> go.Figure:
-    """ラベル付き多角形フレームと点群の 1 次 PH 図を同期する"""
+    """Synchronize labeled polygon frames with degree-one point-cloud diagrams."""
     frame_ids = summary["frame"].astype(int).tolist()
-    # Plotly がフレームごとに尺度を変えないよう表示範囲を固定し、幾何と PH の変化を
-    # 時刻間で比較可能にする
+    # Keep axis limits fixed across frames so changes in scale cannot mask
+    # changes in geometry or persistence.
     coordinate_bound = float(np.max(np.abs(trajectory[["x", "y", "z"]].to_numpy()))) * 1.08
     persistence_bound = (
         float(
@@ -41,7 +41,7 @@ def synchronized_deformation_figure(
                 y=y,
                 z=z,
                 mode="lines+markers",
-                name="折れ線",
+                name="Polygon",
                 line={"width": 7, "color": "#3568b8"},
                 marker={"size": 3, "color": "#17355f"},
             ),
@@ -55,14 +55,14 @@ def synchronized_deformation_figure(
                     "color": current_pairs["persistence"],
                     "colorscale": "Viridis",
                     "cmin": 0,
-                    # 全体で一つの範囲を使い、表示フレームが変わっただけで同じ
-                    # 存続時間の色が変化するのを防ぐ
+                    # Use one color scale throughout so a given lifetime has the same
+                    # color in every frame.
                     "cmax": float(pairs["persistence"].max()) if not pairs.empty else 1,
                     "showscale": False,
                 },
                 customdata=current_pairs[["persistence"]],
                 hovertemplate=(
-                    "生成=%{x:.6f}<br>消滅=%{y:.6f}<br>存続=%{customdata[0]:.6f}<extra></extra>"
+                    "Birth=%{x:.6f}<br>Death=%{y:.6f}<br>Lifetime=%{customdata[0]:.6f}<extra></extra>"
                 ),
             ),
         )
@@ -71,11 +71,11 @@ def synchronized_deformation_figure(
         if "energy" in state.index:
             return (
                 f"t = {state['time']:.2f}　E = {state['energy']:.6g}　"
-                f"安全下界 = {state['transition_clearance_lower_bound']:.6f}"
+                f"Clearance bound = {state['transition_clearance_lower_bound']:.6f}"
             )
         return (
             f"t = {state['time']:.2f}　"
-            f"非隣接辺間距離 = {state['min_nonadjacent_edge_distance']:.6f}"
+            f"Edge clearance = {state['min_nonadjacent_edge_distance']:.6f}"
         )
 
     initial_knot, initial_pairs = frame_traces(frame_ids[0])
@@ -85,7 +85,7 @@ def synchronized_deformation_figure(
         specs=[[{"type": "scene"}, {"type": "xy"}]],
         column_widths=[0.56, 0.44],
         horizontal_spacing=0.06,
-        subplot_titles=("変形", "同じ時刻の 1 次パーシステンス図"),
+        subplot_titles=("Deformation", "Persistence diagram (H1)"),
     )
     figure.add_trace(initial_knot, row=1, col=1)
     figure.add_trace(initial_pairs, row=1, col=2)
@@ -95,7 +95,7 @@ def synchronized_deformation_figure(
             y=[0, persistence_bound],
             mode="lines",
             line={"color": "gray", "dash": "dot", "width": 1},
-            name="対角線",
+            name="Diagonal",
             hoverinfo="skip",
         ),
         row=1,
@@ -108,7 +108,7 @@ def synchronized_deformation_figure(
         state = summary.loc[summary["frame"] == frame_id].iloc[0]
         animation_frames.append(
             go.Frame(
-                # 科学計算データの系列だけを更新し、対角線の基準表示は固定する
+                # Update only the data traces. Keep the reference diagonal fixed.
                 name=str(frame_id),
                 data=[knot_trace, pair_trace],
                 traces=[0, 1],
@@ -124,9 +124,9 @@ def synchronized_deformation_figure(
             "zaxis": {"title": "z", "range": [-coordinate_bound, coordinate_bound]},
             "aspectmode": "cube",
         },
-        xaxis={"title": "生成半径", "range": [0, persistence_bound]},
+        xaxis={"title": "Birth radius", "range": [0, persistence_bound]},
         yaxis={
-            "title": "消滅半径",
+            "title": "Death radius",
             "range": [0, persistence_bound],
             "scaleanchor": "x",
             "scaleratio": 1,
@@ -142,7 +142,7 @@ def synchronized_deformation_figure(
                 "y": -0.12,
                 "buttons": [
                     {
-                        "label": "再生",
+                        "label": "Play",
                         "method": "animate",
                         "args": [
                             None,
@@ -162,7 +162,7 @@ def synchronized_deformation_figure(
                 "x": 0.12,
                 "len": 0.86,
                 "y": -0.12,
-                "currentvalue": {"prefix": "時刻 t: "},
+                "currentvalue": {"prefix": "Time t: "},
                 "steps": [
                     {
                         "label": f"{summary.loc[summary['frame'] == frame_id, 'time'].iloc[0]:.2f}",

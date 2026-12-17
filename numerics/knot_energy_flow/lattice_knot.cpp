@@ -1,5 +1,5 @@
-// 単純立方格子上の組み込み初期値を定義する
-// 頂点列の由来と用途は文書へ置き、ここでは閉路と単位格子辺の不変条件を固定する
+// Define built-in shapes on the simple cubic lattice.
+// The documentation records provenance. Check closure and unit lattice steps here.
 
 #include "lattice_knot.hpp"
 
@@ -110,7 +110,7 @@ namespace phk::flow
                     const int difference = next[coordinate] - current[coordinate];
                     coordinate_change += difference < 0 ? -difference : difference;
                 }
-                // Manhattan 距離 1 なら、ちょうど一つの座標だけが ±1 変化する
+                // Manhattan distance one means that exactly one coordinate changes by ±1.
                 if (coordinate_change != 1)
                 {
                     return false;
@@ -134,7 +134,7 @@ namespace phk::flow
 
         static_assert(has_unit_cubic_edges(TREFOIL_VERTICES));
         static_assert(has_unit_cubic_edges(FIGURE_EIGHT_VERTICES));
-    } // 名前空間
+    } // namespace
 
     LatticeKnot::LatticeKnot(std::vector<Vec3> vertices) : vertices_(std::move(vertices)) {}
 
@@ -156,4 +156,4 @@ namespace phk::flow
         return ClosedPolygon(vertices_);
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

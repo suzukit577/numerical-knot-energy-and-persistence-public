@@ -1,40 +1,48 @@
-# 数値計算の比較
+# Numerical results
 
-このページは、同梱した小規模計算例を GitHub 上で比較するための静的レポートである。対話的なフレーム操作はローカル画面が担当する。目的関数は [Scholtes の離散 Möbius エネルギー](scholtes-mobius-energy.md) と [Fukuhara 型](fukuhara-type-energy.md)、パーシステンスエントロピーと図間距離は [PH 指標](persistence-metrics.md)、保存列は [出力データ](data-analysis.md) を参照。
+[日本語](ja/numerical-results.md) · [Documentation](README.md)
 
-![エネルギーとパーシステンス図距離の比較](assets/energy-ph-comparison.svg)
+Compare the bundled runs here or step through the frames in the [local dashboard](web-dashboard.md). For definitions, see [Scholtes’ discrete Möbius energy](scholtes-mobius-energy.md), [Fukuhara-type energy](fukuhara-type-energy.md), [persistence metrics](persistence-metrics.md) and [output columns](data-analysis.md).
 
-[![結び目変形と PH のアニメーション](assets/energy-ph-evolution.gif)](assets/energy-ph-evolution.mp4)
+![Energy and distance from the initial persistence diagram](assets/energy-ph-comparison.svg)
 
-画像を選ぶと H.264 MP4 を開く。動画は 34 頂点の格子三葉結び目を初期値とし、青い実線で現在形状、灰色の破線でフレーム 0 を示す。`ENERGY DROP FROM START` は初期エネルギーからの減少率、`PH SHIFT FROM START` は初期 PH 図からの Bottleneck 距離、`NO-CROSSING MARGIN` は更新中の非隣接辺間距離の下界である。この下界は添字差 2 の辺対によって辺長 $h$ 以下に頭打ちすることがあるため、離れた strand 間の距離とは分けて読む。Fukuhara 型エネルギー（指数 3）は 1350476.244 から 723227.761 まで低下した。反復上限は 1000 回だが、327 回の試行（326 回受理）で射影勾配ノルムが閾値へ達したため停止した。射影勾配ノルムは 2.38e+07 から 0.0514 へ下がり、停止閾値は 0.1 である。終端形状を局所または大域的なミニマイザーとはみなしていない。保存時刻の補間下界はすべて正で、各受理更新も自己交差監視を通過している。
+## A lattice trefoil
 
-| エネルギー | 初期形状 | エネルギー変化 | 最終 Bottleneck 距離 | 最終正規化エントロピー | 最小補間下界 |
+[![The trefoil and its persistence diagram over time](assets/energy-ph-evolution.gif)](assets/energy-ph-evolution.mp4)
+
+Select the animation to open the H.264 video. The blue curve shows the current polygon and the dashed gray curve shows the initial 34-vertex lattice trefoil. `ENERGY DROP FROM START` is the relative decrease in energy. `PH SHIFT FROM START` is the bottleneck distance from the initial diagram. `NO-CROSSING MARGIN` bounds the distance between nonadjacent edges from below throughout a step. Edges two indices apart can cap this bound at the edge length $h$, even when distant strands are well separated.
+
+The Fukuhara-type energy (exponent 3) fell from 1350476.244 to 723227.761. The solver attempted 327 of at most 1000 steps and accepted 326. It stopped because the projected gradient norm reached the tolerance. The projected gradient norm fell from 2.38e+07 to 0.0514 with a stopping threshold of 0.1. The bounds were positive at every saved frame and every accepted step passed the crossing check. These checks do not establish local or global minimality.
+
+## Two objectives on three knots
+
+| Energy | Initial shape | Energy change | Final bottleneck distance | Final normalized entropy | Minimum path bound |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Scholtes 離散 Möbius | 三葉結び目 | -6.97% | 0.00464 | 0.618 | 0.02309 |
-| Scholtes 離散 Möbius | 8 の字結び目 | -39.03% | 0.01216 | 0.540 | 0.00454 |
-| Scholtes 離散 Möbius | 五葉結び目 | -23.16% | 0.01516 | 0.790 | 0.01964 |
-| Fukuhara 型 | 三葉結び目 | -2.52% | 0.00485 | 0.720 | 0.02154 |
-| Fukuhara 型 | 8 の字結び目 | -26.37% | 0.00943 | 0.738 | 0.00959 |
-| Fukuhara 型 | 五葉結び目 | -14.18% | 0.01237 | 0.809 | 0.01993 |
+| Scholtes discrete Möbius | Trefoil | -6.97% | 0.00464 | 0.618 | 0.02309 |
+| Scholtes discrete Möbius | Figure-eight | -39.03% | 0.01216 | 0.540 | 0.00454 |
+| Scholtes discrete Möbius | Cinquefoil | -23.16% | 0.01516 | 0.790 | 0.01964 |
+| Fukuhara-type | Trefoil | -2.52% | 0.00485 | 0.720 | 0.02154 |
+| Fukuhara-type | Figure-eight | -26.37% | 0.00943 | 0.738 | 0.00959 |
+| Fukuhara-type | Cinquefoil | -14.18% | 0.01237 | 0.809 | 0.01993 |
 
-条件は 32 頂点、9 フレーム、フレーム間 2 更新試行、全長 1。Scholtes の離散 Möbius エネルギーは定義上指数 2、Fukuhara 型は指数 3 を用いた。指数 2 の Fukuhara 型は、固定した頂点数と辺長では Scholtes エネルギーの正の定数倍と定数項だけ異なるため、独立な比較にならない。ここでは目的関数の違いが軌道へ現れる指数 3 を選んだ。値は実装確認用の有限標本であり、結び目型ごとの一般的傾向やエネルギー間の優劣を示さない。
+All polygons have unit length. The comparison uses 32 vertices, up to 9 frames and 2 trials between frames. The Scholtes exponent is 2 by definition. The Fukuhara-type runs use exponent 3. At exponent 2 and fixed vertex count and edge length, the two objectives differ only by a positive scale factor and an additive constant. Choosing exponent 3 lets a change in objective affect the path. These small tests establish neither a ranking of the objectives nor a general trend by knot type.
 
-## 初期値依存性
+## Sensitivity to the starting shape
 
-同じ閉多角形へ 3 通りの可逆線形変形を施し、それぞれから Scholtes エネルギーを同じ回数だけ降下させた。上段は規格化エネルギー、中段は各初期 PH 図からの Bottleneck 距離、下段は更新中の離隔下界を表す。
+We applied 3 invertible linear maps to each polygon and ran Scholtes descent for the same trial budget. The panels show normalized energy, bottleneck distance from each run's initial diagram and lower bounds on clearance during updates.
 
-![複数初期値からのエネルギー・PH・離隔下界](assets/multistart-comparison.svg)
+![Energy, persistence and clearance across starting shapes](assets/multistart-comparison.svg)
 
-| 結び目 | 初期相対幅 | 終端エネルギー範囲 | 終端相対幅 | 終端 PH 図の直径 | 最大終端勾配 | 最小補間下界 |
+| Knot | Initial spread | Final energy range | Final spread | Final diagram diameter | Largest final gradient norm | Minimum path bound |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 三葉結び目 | 0.635% | 70.9219–70.922 | 0.000% | 0.000131227 | 2.06568 | 0.00890745 |
-| 8 の字結び目 | 0.695% | 116.56–121.796 | 4.492% | 0.00374456 | 1489.66 | 2.32466e-06 |
-| 五葉結び目 | 1.013% | 122.118–122.12 | 0.002% | 0.000200126 | 9.06043 | 0.0134261 |
+| Trefoil | 0.635% | 70.9219–70.922 | 0.000% | 0.000131227 | 2.06568 | 0.00890745 |
+| Figure-eight | 0.695% | 116.56–121.796 | 4.492% | 0.00374456 | 1489.66 | 2.32466e-06 |
+| Cinquefoil | 1.013% | 122.118–122.12 | 0.002% | 0.000200126 | 9.06043 | 0.0134261 |
 
-条件は各初期値 32 頂点、9 フレーム、フレーム間 2 更新試行。初期値は一つの可逆線形変形族のパラメータ区間 [-0.15, 0.15] から取った 3 点であり、広い初期値分布を代表しない。終端 PH 図の直径は、同じ結び目の 3 枚の終端図について求めた Bottleneck 距離の最大値である。
+Each start used 32 vertices, 9 frames and 2 trials between frames. The 3 starting shapes sample one family of invertible maps over [-0.15, 0.15]. They cover only a narrow range of configurations. The diameter is the maximum pairwise bottleneck distance among the 3 final diagrams for the same knot.
 
-これは有限反復の比較であり、終端値を局所最小値とみなしてはいない。終端勾配が大きい場合や補間下界が小さい場合は、異なる収束先ではなく、降下途中または制約境界への接近を見ている可能性がある。
+A large terminal gradient can indicate unfinished descent. A small path bound can indicate proximity to a constraint boundary. Finite runs alone cannot distinguish different local minima.
 
-## 追加の比較実験
+## Further experiments
 
-頂点数、最急降下、非線形共役勾配、焼きなまし、PH の等弧長標本数を分けた実験は `make numerical-study` で生成できる。固定刻みも任意指定できる。この結果は条件数と計算時間が利用者の指定で変わるため、同梱の静的表へは混ぜず、`output/analysis/numerical-study-local/study.csv` に保存する。列の定義は [出力データ](data-analysis.md#頂点数最適化法の比較出力)、実行条件は [セットアップと実行](getting-started.md#頂点数最適化法ph-標本数の比較) を参照。
+Run `make numerical-study` to vary the vertex count, optimizer and number of equal-arclength samples for PH. Compare steepest descent, nonlinear conjugate gradients and simulated annealing, with optional fixed steps. Settings and runtime vary, so the study writes a separate `output/analysis/numerical-study-local/study.csv`. See the [column definitions](data-analysis.md#study-output) and [study commands](getting-started.md#resolution-optimizers-and-ph-sampling).

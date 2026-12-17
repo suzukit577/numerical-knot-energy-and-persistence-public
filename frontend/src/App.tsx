@@ -1,4 +1,4 @@
-// 画面選択、API の非同期状態、意味を持つ HTML 表示を所有する
+// Manage view selection, pending requests and semantic markup.
 import { useEffect, useRef, useState } from "react";
 import { Chart } from "./Chart";
 import {
@@ -16,13 +16,13 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
     throw new Error(
       typeof body.detail === "string"
         ? body.detail
-        : `読込に失敗しました (${response.status})`,
+        : `Could not load the view (${response.status})`,
     );
   }
   return response.json() as Promise<T>;
 }
 
-/** 数表の値を HTML として解釈せず、見出しと列見出しを付ける */
+/** Render table entries as text with a caption and column headers. */
 function Blocks({ blocks }: { blocks: Block[] }) {
   return (
     <div className="blocks">
@@ -43,7 +43,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
               <dl className="metric" key={index}>
                 <dt>{block.text}</dt>
                 <dd>{block.value}</dd>
-                {block.delta && <dd>変化 {block.delta}</dd>}
+                {block.delta && <dd>Change {block.delta}</dd>}
               </dl>
             );
           case "figure":
@@ -59,7 +59,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
             return (
               <div key={index} className="table-scroll">
                 <table>
-                  <caption>{block.text || "保存済み数値データ"}</caption>
+                  <caption>{block.text || "Saved measurements"}</caption>
                   <thead>
                     <tr>
                       {block.columns.map((column) => (
@@ -87,7 +87,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
   );
 }
 
-/** 関連する選択肢は明示的な更新操作で送信し、操作途中に画面を移さない */
+/** Submit related filters together to avoid switching views mid-selection. */
 function Controls({
   controls,
   onSubmit,
@@ -113,7 +113,7 @@ function Controls({
       className="controls"
       action="/"
       method="get"
-      aria-label="表示条件"
+      aria-label="View settings"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(draft);
@@ -130,7 +130,7 @@ function Controls({
                 name={control.key}
                 value={draft[control.key] ?? control.value}
                 onChange={(event) => {
-                  // 結び目変更で PH 軌跡の候補が変わるため、後続条件を送信から外す
+                  // The knot determines the available PH tracks. Discard dependent selections.
                   const next = Object.fromEntries(
                     controls
                       .slice(0, index + 1)
@@ -154,7 +154,7 @@ function Controls({
                   type="range"
                   min={control.minimum ?? 0}
                   max={control.maximum ?? 1}
-                  // 既定閾値が刻み幅の格子に乗らなくても、ブラウザー側で丸めない
+                  // Avoid rounding an initial threshold that falls between step values.
                   step="any"
                   value={draft[control.key] ?? control.value}
                   aria-valuetext={draft[control.key] ?? control.value}
@@ -171,7 +171,7 @@ function Controls({
         );
       })}
       <button type="submit" disabled={busy}>
-        表示を更新
+        Update view
       </button>
     </form>
   );
@@ -192,7 +192,7 @@ export function App() {
       .then((result) => {
         if (controller.signal.aborted) return;
         setCatalog(result);
-        // 初回だけ既定画面を選び、再試行では画面と選択条件を維持する
+        // Choose the default only once. Keep the current view and filters on retry.
         setViewId(
           (current) =>
             current ||
@@ -219,7 +219,7 @@ export function App() {
       .then((result) => {
         if (controller.signal.aborted) return;
         setView(result);
-        document.title = `${result.title} | 結び目 PH`;
+        document.title = `${result.title} | Knot persistence`;
         heading.current?.focus();
       })
       .catch((error) => {
@@ -233,14 +233,14 @@ export function App() {
   return (
     <>
       <a className="skip" href="#content">
-        本文へ移動
+        Skip to content
       </a>
       <header>
         <p className="eyebrow">LOCAL RESEARCH VIEWER</p>
-        <h1>結び目とパーシステンス</h1>
-        <p>保存した数値実験を、形状・指標・生成消滅対から確認する。</p>
+        <h1>Knot energy and persistence</h1>
+        <p>Compare saved shapes, measurements and birth–death pairs.</p>
       </header>
-      <nav aria-label="実験の画面">
+      <nav aria-label="Experiments">
         {catalog?.views.map((item) => (
           <button
             type="button"
@@ -252,15 +252,15 @@ export function App() {
             }}
           >
             {item.title}
-            {!item.available && "（データ未設定）"}
+            {!item.available && " (no data)"}
           </button>
         ))}
       </nav>
       <main id="content">
         <h2 ref={heading} tabIndex={-1}>
-          {view?.title ?? "実験データ"}
+          {view?.title ?? "Experiment data"}
         </h2>
-        {busy && <progress aria-label="実験データを読み込み中" />}
+        {busy && <progress aria-label="Loading experiment data" />}
         {error && (
           <div role="alert">
             <p>{error}</p>
@@ -268,7 +268,7 @@ export function App() {
               type="button"
               onClick={() => setRetry((value) => value + 1)}
             >
-              再読込
+              Retry
             </button>
           </div>
         )}
@@ -284,7 +284,7 @@ export function App() {
         )}
       </main>
       <footer>
-        保存済みデータの読み取り専用表示。数値検査の結果と数学的な保証を区別してください。
+        This view reads saved data only. Numerical checks cannot prove that knot type is preserved.
       </footer>
     </>
   );

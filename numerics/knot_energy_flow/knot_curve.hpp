@@ -1,7 +1,7 @@
 #pragma once
 
-// 折れ線流の初期値を作る名前付き媒介曲線
-// 曲線名は入力プリセットであり、結び目型の認証結果を表さない
+// Provide named parametric curves for initializing polygonal flows.
+// Names select presets and do not certify knot type.
 
 #include "types.hpp"
 
@@ -34,4 +34,4 @@ namespace phk::flow
         std::size_t q_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

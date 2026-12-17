@@ -1,20 +1,22 @@
-# 同梱データ
+# Bundled examples
 
-同梱した数値例は初回公開に先立つ計算記録である。記録中の生成時のコミット ID は公開リポジトリから参照できない。今回更新した4種類の grid diagram は同梱例の入力には使っていない。再計算には[公開版の手順](../docs/getting-started.md)を使う。
+[日本語](../docs/ja/examples.md) · [Documentation](../docs/README.md)
 
-GitHub 上の静的レポートとローカル画面をすぐ確認できるよう、標準的な媒介表示から作った小規模なデータを収録している。乱数を使わない同梱例は、同じ platform、lock file、C++ ビルド条件での再生成を想定する。異なる数学ライブラリの最下位ビットまでの一致は保証しない。
+These runs predate the first public release. The commit IDs recorded in the output cannot be resolved in the public repository. None of the runs used the four grid diagrams replaced for publication. To repeat the experiments, follow the [setup guide](../docs/getting-started.md).
 
-## 条件
+The small datasets let you explore the report on GitHub and the local dashboard without running the solver. Most examples use standard parametrizations. To reproduce the deterministic runs, use the same platform, lockfile and C++ build settings. Different math libraries may give slightly different results in the least significant bits.
 
-- `deformation/`: 三葉・8 の字、32 頂点、9 フレームの可逆変形
-- `scholtes-flow/`: 三葉・8 の字・五葉、32 頂点、9 フレームの Scholtes 離散 Möbius エネルギー
-- `fukuhara-flow/`: 三葉・8 の字・五葉、32 頂点、9 フレームの Fukuhara 型、指数 `a = 3`
-- `multistart/`: 三葉・8 の字・五葉、各 3 初期値、32 頂点、9 フレームの Scholtes 離散 Möbius エネルギー
-- `lattice-flow/`: 三葉 34 頂点の格子初期値から、指数 `a = 3` の Fukuhara 型エネルギーを勾配閾値まで下げた README 動画用の例
-- エネルギー変形: 通常の比較例は保存フレーム間に 2 更新試行、`lattice-flow/` は 5 更新試行、全長 1
-- PH: HomCloud の非加重 Alpha filtration を使い、係数体は $\mathbb{F}_2$ で、パラメータは半径、次数は 1
+## Experimental conditions
 
-省略していない完全な出力は、次のコマンドで生成できる。
+- `deformation/` contains invertible deformations of the trefoil and figure-eight knots, with 32 vertices and 9 frames each.
+- `scholtes-flow/` uses Scholtes’ discrete Möbius energy for the trefoil, figure-eight and cinquefoil, with 32 vertices and 9 frames each.
+- `fukuhara-flow/` uses a Fukuhara-type energy with `a = 3` for the same three knots, with 32 vertices and 9 frames each.
+- `multistart/` uses Scholtes’ discrete Möbius energy from three starting shapes per knot for the trefoil, figure-eight and cinquefoil, with 32 vertices and 9 frames per run.
+- `lattice-flow/` supplies the README animation. The solver starts from a 34-vertex lattice trefoil and minimizes the Fukuhara-type energy with `a = 3` until the projected gradient norm reaches the stopping threshold.
+- Each energy run has unit total length. The solver attempts two updates between saved frames in the comparison runs and five in `lattice-flow/`.
+- For persistent homology (PH), HomCloud computes the unweighted alpha filtration over $\mathbb{F}_2$ in dimension one, with radius as the filtration parameter.
+
+Run the following commands to generate the complete output.
 
 ```sh
 make python-setup numerics
@@ -50,8 +52,8 @@ make multistart \
 make repository-report
 ```
 
-## 収録ファイル
+## Files in the repository
 
-リポジトリに含めているのは、各実験の `results.json` と、結び目ごとの `trajectory.csv`、`summary.csv`、`pairs.csv`。multi-start 比較には、初期点列、各試行の同じ 3 種類の CSV、終端集計も含めている。HomCloud のバイナリ図とフレーム別メタデータは、容量と生成環境固有のパスを持ち込まないため省いており、再実行すれば生成される。
+Each experiment includes `results.json` and a set of `trajectory.csv`, `summary.csv` and `pairs.csv` files per knot. The multistart comparison also includes the initial points, the same three CSV files for each run and a summary of the endpoints. Rerunning the experiments generates the HomCloud binary diagrams and per-frame metadata. We omit these files from Git to keep the examples small and avoid embedding paths specific to the original machine.
 
-16 件のエネルギー変形では、目的関数がいずれも減少し、補間中の離隔距離の下界もすべて正だった。数値表は [数値計算の比較](../docs/numerical-results.md) に集約している。あくまで同梱条件での動作例であり、一般の結び目、離散化、エネルギー間の優劣について結論づけるものではない。
+In all 16 energy runs the objective decreased overall, and every lower bound on clearance during interpolation was positive. The [numerical results](../docs/numerical-results.md) give the values for these runs. The examples cannot establish how the methods compare across knots, discretizations or energies in general.

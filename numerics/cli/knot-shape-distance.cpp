@@ -1,5 +1,5 @@
-// 二つの閉多角形を読み、剛体運動・始点・向きを除いた形状間距離を CSV で返す
-// 入力解釈だけを担当し、弧長標本化と最適回転は shape_distance へ委ねる
+// Read two closed polygons and report a CSV shape distance modulo rigid motion, start and
+// direction. Parse inputs here. shape_distance handles arclength sampling and optimal rotation.
 
 #include "knot_energy_flow/build_info.hpp"
 #include "knot_energy_flow/polygon_io.hpp"

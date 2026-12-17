@@ -1,5 +1,5 @@
-// 線分間距離だけを実装し、多角形の隣接判定や状態管理から分離する
-// 位相監視と Python 側の独立照合が同じ幾何量を比較するための基礎となる
+// Compute segment distances independently of polygon adjacency and state.
+// The crossing guard and the independent Python check compare this same quantity.
 
 #include "geometry.hpp"
 
@@ -32,13 +32,13 @@ namespace phk::flow
         {
             return (w + first_parameter * u - second_parameter * v).squaredNorm();
         }
-    } // 名前空間
+    } // namespace
 
     SegmentDistanceEstimate estimate_segment_distance(const Vec3 &a, const Vec3 &b, const Vec3 &c,
                                                       const Vec3 &d)
     {
-        // 制約付き二次問題の最小値は、四つの境界候補と、内部に入る停留点の
-        // いずれかで達成される。この候補列挙は平行分岐で一方の端点へ固定しない
+        // The constrained quadratic attains its minimum at a boundary candidate or an interior
+        // stationary point. Check all four boundaries even for parallel segments.
         const Vec3 u = b - a;
         const Vec3 v = d - c;
         const Vec3 w = a - c;
@@ -47,8 +47,8 @@ namespace phk::flow
         const double cc = v.dot(v);
         const double dd = u.dot(w);
         const double ee = v.dot(w);
-        // 差の形 aa*cc-bb^2 より外積ノルムの方が、ほぼ平行な場合の桁落ちを抑える
-        // FMA で積の差を一度だけ丸め、Eigen/Geometry への追加依存も避ける
+        // The cross product norm suffers less cancellation than aa*cc-bb^2 near parallelism.
+        // FMA rounds the product difference once and avoids an extra Eigen/Geometry dependency.
         const double cross_x = std::fma(u.y(), v.z(), -u.z() * v.y());
         const double cross_y = std::fma(u.z(), v.x(), -u.x() * v.z());
         const double cross_z = std::fma(u.x(), v.y(), -u.y() * v.x());
@@ -76,18 +76,18 @@ namespace phk::flow
             }
         }
 
-        // 負の丸めだけを 0 へ戻す。固定絶対閾値で正の距離を消さない
+        // Clamp only negative roundoff. An absolute cutoff would erase small positive distances.
         squared_distance = std::max(0.0, squared_distance);
         const double distance = std::sqrt(squared_distance);
 
-        // 入力を一様拡大・縮小しても判定が変わらないよう、丸め余裕も幾何量と同じ尺度にする
+        // Scale the rounding margin with the geometry to keep the test independent of units.
         const double geometric_scale =
             std::max({u.norm(), v.norm(), w.norm(), (b - c).norm(), (a - d).norm(),
                       std::numeric_limits<double>::min()});
         if (near_parallel)
         {
-            // cd を u に平行な代理線分へ置き換える。対応点の移動は
-            // |v-v_parallel| 以下なので、代理線分までの距離からこれを引けば真の下界になる
+            // Replace cd with a segment parallel to u. Corresponding points move by at most
+            // |v-v_parallel|. Subtract that displacement from the proxy distance for a lower bound.
             if (!(aa > 0.0))
             {
                 return {.distance = distance, .lower_bound = 0.0, .near_parallel = true};
@@ -108,7 +108,8 @@ namespace phk::flow
                         std::max(0.0, surrogate_distance - approximation_error - allowance),
                     .near_parallel = true};
         }
-        // 非退化系では条件数に比例する丸め余裕を差し引き、guard は下界だけを使う
+        // For a nonsingular system, subtract a margin proportional to its condition number. The
+        // guard uses only the bound.
         const double conditioning = gram_scale > 0.0 ? std::max(relative_determinant, 1e-15) : 1.0;
         const double roundoff_allowance =
             128.0 * std::numeric_limits<double>::epsilon() * geometric_scale / conditioning;
@@ -122,4 +123,4 @@ namespace phk::flow
         return estimate_segment_distance(a, b, c, d).distance;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

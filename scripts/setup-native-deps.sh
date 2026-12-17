@@ -1,9 +1,9 @@
 #!/bin/sh
-# HomCloudが必要とするGMP/MPFRをローカルに構築し、システムパッケージは導入しない
-# make、C/C++ツールチェーン、標準的なUnixツール（curl、tar、SHA256）を必要とする
-# m4は任意とし、存在しない場合はGMPの移植可能なC実装を使う
-# ロック、検証付き取得、ビルド、導入、リンク検査が一つの不可分なセットアップを
-# 構成するため、このスクリプトは例外として200行をわずかに超える
+# Build GMP and MPFR locally for HomCloud without installing system packages.
+# Requires make, C and C++ compilers, curl, tar and a SHA-256 utility.
+# If m4 is missing, build GMP's portable C implementation.
+# Locking, verified downloads, builds, installation and link tests form one operation.
+# Keeping them together takes this script slightly beyond 200 lines.
 set -eu
 export LC_ALL=C
 
@@ -16,7 +16,7 @@ native_revision=1
 native_gmp_version=6.3.0
 native_mpfr_version=4.2.2
 
-# 公式リリースアーカイブを使う。ハッシュは取得物と次の資料を照合した
+# Use official release archives. The following references corroborate their hashes.
 # GMP: https://git.openwrt.org/openwrt/openwrt/tree/?path=package%2Flibs%2Fgmp%2FMakefile
 # MPFR: https://gcc.gnu.org/pipermail/gcc/2025-March/245769.html
 native_gmp_url=https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.gz
@@ -41,8 +41,8 @@ case "$native_jobs" in
 esac
 
 native_assembly=--disable-assembly
-# GMPのアセンブリ経路にはm4が必要である。移植可能な代替経路を残し、最小構成の
-# 計算機でもシステムパッケージを暗黙に導入せずセットアップできるようにする
+# GMP assembly needs m4. Keep the portable path so minimal machines can run setup
+# without implicitly installing system packages.
 if command -v m4 >/dev/null 2>&1; then
     native_assembly=--enable-assembly
 fi
@@ -81,8 +81,8 @@ fi
 
 mkdir -p "$native_cache/src" "$native_build_root" "$native_prefix/.stamps"
 native_lock="$native_build_root/.setup-lock"
-# 二つのライブラリを同じprefixへ並行構築すると、外見上は正常でも内部的に不整合な
-# 導入結果が残り得るため、不可分なディレクトリロックで直列化する
+# Serialize builds with an atomic directory lock. Concurrent writes to a shared prefix
+# could silently mix incompatible installations.
 if ! mkdir "$native_lock" 2>/dev/null; then
     printf 'Native setup is already running, or a stale lock remains: %s\n' "$native_lock" >&2
     exit 1
@@ -92,7 +92,7 @@ trap 'rm -f "$native_lock/pid"; rmdir "$native_lock"' 0
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
-# 部分的な導入後の修復でも、リンク検査まで改めて完了させる
+# Repeat the link test even when repairing a partial installation.
 rm -f "$native_stamp"
 
 native_log=
@@ -118,8 +118,8 @@ native_hash() {
 native_source() {
     native_archive="$native_cache/$1.tar.gz"
     if [ ! -f "$native_archive" ]; then
-        # 一時名へ取得し、ハッシュ一致後にだけキャッシュへ移す。中断された転送を
-        # 正常なアーカイブと誤認しないためである
+        # Download under a temporary name and cache only verified files so interrupted transfers
+        # cannot be mistaken for complete archives.
         native_download=$(mktemp "$native_cache/$1.download.XXXXXX")
         printf 'Downloading %s\n' "$2"
         native_run curl --fail --location --retry 3 --connect-timeout 30 \
@@ -168,7 +168,7 @@ native_build() {
             return
         fi
     fi
-    # 別プロセスや別経路で導入されたライブラリを上書きしない
+    # Avoid overwriting libraries installed by a different process or method.
     native_owner="$native_prefix/.stamps/$native_package-owned"
     if [ ! -f "$native_owner" ]; then
         native_owned_paths="include/$native_package.h lib/lib$native_package.a lib/lib$native_package.la lib/pkgconfig/$native_package.pc"
@@ -209,7 +209,7 @@ native_build() {
 native_build gmp "$native_gmp_version" "$native_gmp_url" "$native_gmp_sha"
 native_build mpfr "$native_mpfr_version" "$native_mpfr_url" "$native_mpfr_sha"
 
-# 導入したC++ヘッダーを実際に使い、ローカルの静的ライブラリだけを明示的にリンクする
+# Compile against the installed C++ headers and link explicitly to local static libraries.
 native_probe=$(mktemp -d "$native_build_root/link-check.XXXXXX")
 native_log="$native_probe/build.log"
 cat >"$native_probe/probe.cpp" <<'CPP'

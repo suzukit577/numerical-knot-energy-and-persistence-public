@@ -1,7 +1,7 @@
 #pragma once
 
-// 配置からエネルギー値と周囲勾配を計算するための共通インターフェース
-// 制約射影を含めず、同じエネルギーを異なる多様体や最適化法で再利用する
+// Evaluate energy and the ambient gradient at a configuration.
+// Keeping projection separate lets different manifolds and optimizers use the same energy.
 
 #include "types.hpp"
 
@@ -15,12 +15,12 @@ namespace phk::flow
       public:
         virtual ~DifferentiableEnergy() = default;
 
-        // value は制約処理を行わず、与えられた配置で目的関数だけを評価する
+        // Evaluate only the objective at the given configuration, without restoring constraints.
         virtual double value(const ClosedPolygon &polygon) const = 0;
-        // v_0 を固定して辺を累積する座標の周囲勾配を返す。N 本目の辺は閉路条件で
-        // 従属するため成分を 0 とし、閉路に沿う補正は等辺多角形の制約クラスが担当する
+        // Fix v_0 and accumulate edges to differentiate in ambient coordinates. Closure determines
+        // the last edge, so its component is zero. The constraint class accounts for closure.
         virtual bool ambient_edge_gradient(const ClosedPolygon &polygon,
                                            EdgeVector &gradient) const = 0;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

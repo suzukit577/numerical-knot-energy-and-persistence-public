@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""保存済み multi-start 実験から、エネルギー・PH 比較図と要約を生成する
+"""Plot and summarize energy and persistence across multiple starting shapes.
 
-数値計算と HomCloud は再実行せず、実験ディレクトリの CSV と JSON だけを読む
+Read saved CSV and JSON files without rerunning the solver or HomCloud.
 """
 
 import argparse
@@ -29,8 +29,8 @@ DISPLAY_NAMES = {
 
 
 def load_rows(path: Path) -> np.ndarray:
-    """一行の場合も反復できる構造化配列として CSV を読む"""
-    # 結び目名と数値列が混在するため、既定の float 固定ではなく列ごとに型を推定する
+    """Read CSV into an iterable structured array even for a single row."""
+    # Infer each column type to accommodate knot names and numerical measurements together.
     return np.atleast_1d(
         np.genfromtxt(
             path,
@@ -43,8 +43,8 @@ def load_rows(path: Path) -> np.ndarray:
 
 
 def save_svg(figure: plt.Figure, output: Path) -> None:
-    """SVG の行末を正規化し、同じ環境で再生成した差分を抑える"""
-    # ID と作成日時を固定し、同じ入力から生成した SVG に無関係な差分を残さない
+    """Normalize SVG line endings for reproducible output in the same environment."""
+    # Fix IDs and timestamps so identical inputs produce stable SVG diffs.
     with matplotlib.rc_context({"svg.hashsalt": "numerical-knot-energy-and-persistence"}):
         figure.savefig(
             output,
@@ -59,7 +59,7 @@ def save_svg(figure: plt.Figure, output: Path) -> None:
 
 
 def comparison_figure(root: Path, metadata: dict, output: Path) -> None:
-    """結び目型ごとに全初期値の規格化エネルギーと PH 距離を重ねる"""
+    """Overlay normalized energies and PH distances for each knot across starting shapes."""
     knots = metadata["knots"]
     start_count = metadata["start_count_per_knot"]
     figure, axes = plt.subplots(3, len(knots), figsize=(4.2 * len(knots), 8.2), squeeze=False)
@@ -104,7 +104,7 @@ def comparison_figure(root: Path, metadata: dict, output: Path) -> None:
 
 
 def report_markdown(metadata: dict, knot_rows: np.ndarray) -> str:
-    """終端値のばらつきと解釈上の限界を GitHub 向けにまとめる"""
+    """Summarize endpoint variation and limits of interpretation for GitHub."""
     rows = []
     for row in knot_rows:
         rows.append(
@@ -118,27 +118,27 @@ def report_markdown(metadata: dict, knot_rows: np.ndarray) -> str:
             f"{float(row['minimum_transition_bound']):.6g} |"
         )
     return (
-        """# Scholtes エネルギーの multi-start 比較
+        """# Scholtes energy across starting shapes
 
-同じ媒介曲線へ正の行列式をもつ異なる線形写像を適用し、全長を正規化した配置から Scholtes の離散 Möbius エネルギーを降下させた。各更新では、等辺制約と非隣接辺間距離に基づく型保存条件を検査している。
+We applied several linear maps with positive determinant to the same parametric curve, normalized the length and ran descent on Scholtes’ discrete Möbius energy from each starting shape. Each update checked the equal-edge constraint and a sufficient condition for avoiding crossings based on nonadjacent edge distances.
 
 ![Multi-start comparison](multistart-comparison.svg)
 
-| 結び目 | 初期値数 | 終端エネルギー範囲 | 相対幅 | 終端 PH 図の直径 | 最大終端勾配 | 最小補間下界 |
+| Knot | Starts | Final energy range | Relative spread | Final diagram diameter | Largest final gradient norm | Smallest path bound |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 """
         + "\n".join(rows)
         + f"""
 
-条件は各初期値 {metadata["point_count"]} 頂点、{metadata["frame_count"]} フレーム、フレーム間 {metadata["steps_per_frame"]} 受理ステップ。終端 PH 図の直径は、同じ結び目型に属する終端パーシステンス図間の Bottleneck 距離の最大値である。
+Each run used {metadata["point_count"]} vertices, {metadata["frame_count"]} frames and up to {metadata["steps_per_frame"]} update attempts between saved frames. The diameter is the maximum bottleneck distance between final diagrams for the same knot.
 
-これは有限反復・倍精度計算の比較であり、局所最小値への収束、終端形状の相異、収束先の個数、結び目型ごとの一般的傾向を証明しない。終端勾配が大きい試行や離隔下界が小さい試行は、終端エネルギーだけで収束先を論じられない。初期形状の生成、各試行の値、結び目型ごとの集計は、それぞれ [`starts.csv`](starts.csv)、[`runs.csv`](runs.csv)、[`knot-summary.csv`](knot-summary.csv) に保存している。
+These finite runs in double precision cannot establish convergence to local minima, distinct final shapes, the number of limiting states or general trends by knot type. A large final gradient or a small clearance bound makes energy alone particularly hard to interpret. See [starting shapes](starts.csv), [individual runs](runs.csv) and [summaries by knot](knot-summary.csv).
 """
     )
 
 
 def main() -> None:
-    """multi-start 出力を読み、同じディレクトリに静的レポートを追加する"""
+    """Read a multistart run and write a static report in the same directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment_dir", type=Path)
     args = parser.parse_args()

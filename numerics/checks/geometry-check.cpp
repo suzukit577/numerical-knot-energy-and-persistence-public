@@ -1,5 +1,5 @@
-// 線分距離と型保存監視の退化ケースを、最適化統合検査から独立に確認する
-// 特に、ほぼ平行な交差線分が正の安全下界を返さないことを回帰条件にする
+// Test degenerate segment distances and the crossing guard separately from optimizer integration.
+// Nearly parallel segments that intersect must never yield a positive clearance bound.
 
 #include "knot_energy_flow/closed_polygon.hpp"
 #include "knot_energy_flow/geometry.hpp"
@@ -75,7 +75,8 @@ namespace
                 Vec3(-scale, 0.0, 0.0), Vec3(scale, 0.0, 0.0), Vec3(-scale, 0.25 * scale, 0.0),
                 Vec3(scale, 0.25 * scale, 0.0));
             if (!check_estimate("parallel separated", parallel, 0.25 * scale, 1e-12 * scale) ||
-                // 丸め余裕を幾何尺度に比例させ、単位変更だけで安全下界を失わない
+                // Scale the rounding allowance with the geometry so changing units preserves the
+                // bound.
                 parallel.lower_bound <= 0.24 * scale)
             {
                 return false;
@@ -107,7 +108,7 @@ namespace
         }
         return true;
     }
-} // 名前空間
+} // namespace
 
 int main()
 {
@@ -115,6 +116,7 @@ int main()
     {
         return EXIT_FAILURE;
     }
-    std::cout << "退化線分を含む距離下界と交差候補の棄却を確認。\n";
+    std::cout << "Checked distance bounds for degenerate segments and rejection of potential "
+                 "crossings.\n";
     return EXIT_SUCCESS;
 }

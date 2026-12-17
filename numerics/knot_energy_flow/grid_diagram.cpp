@@ -1,5 +1,5 @@
-// grid diagram の水平成分と垂直成分を高さで分離し、格子閉路を構成する
-// 垂直成分を上層へ置くことで、notation の「vertical over horizontal」を実現する
+// Separate horizontal and vertical grid segments by height to construct a lattice cycle.
+// Place vertical segments above horizontal ones to implement the crossing convention.
 
 #include "grid_diagram.hpp"
 
@@ -62,7 +62,7 @@ namespace phk::flow
             for (const auto &[vertex, neighbors] : adjacency)
             {
                 (void)vertex;
-                // 次数 2 は分岐や端点がない閉 1 次元格子グラフの局所条件である
+                // Degree two excludes local branches and endpoints in the closed lattice graph.
                 if (neighbors.size() != 2)
                 {
                     return std::nullopt;
@@ -83,14 +83,15 @@ namespace phk::flow
                 previous = current;
                 current = next;
             }
-            // 複数成分なら開始成分だけを辿るため、全頂点を一度ずつ通ったことも確認する
+            // Traversal sees just the starting component. Check that it visits every vertex exactly
+            // once.
             if (current != start || vertices.size() != adjacency.size())
             {
                 return std::nullopt;
             }
             return ClosedPolygon(std::move(vertices));
         }
-    } // 名前空間
+    } // namespace
 
     GridDiagram::GridDiagram(int size, std::vector<GridPoint> points)
         : size_(size), points_(std::move(points))
@@ -99,8 +100,8 @@ namespace phk::flow
 
     std::optional<GridDiagram> GridDiagram::from_name(std::string_view name)
     {
-        // database-knotinfo 2026.12.7 の grid_notation。配布元、抽出条件、GPL は docs/input-data.md
-        // を参照
+        // Grid notation from database-knotinfo 2026.12.7. See docs/input-data.md for
+        // the source, extraction procedure and GPL terms.
         if (name == "5_2")
         {
             return GridDiagram(7, {{1, 1},
@@ -210,7 +211,7 @@ namespace phk::flow
             }
             std::sort(row.begin(), row.end());
             std::sort(column.begin(), column.end());
-            // 水平線を z=0、垂直線を z=1 に置き、平面交差を空間内で分離する
+            // Lift vertical segments to z=1 and leave horizontal ones at z=0 to separate crossings.
             if (!add_axis_segment(adjacency, {row[0], coordinate, 0}, {row[1], coordinate, 0}) ||
                 !add_axis_segment(adjacency, {coordinate, column[0], 1},
                                   {coordinate, column[1], 1}))
@@ -228,4 +229,4 @@ namespace phk::flow
         return traverse_cycle(adjacency);
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

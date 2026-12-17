@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "この研究ソフトウェアを利用する場合は、次の情報での引用を推奨する。"
+message: "If you use this research software, please cite it as follows."
 title: "numerical-knot-energy-and-persistence"
 type: software
 authors:

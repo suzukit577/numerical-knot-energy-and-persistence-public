@@ -1,23 +1,25 @@
-# Fukuhara 型エネルギー
+# Fukuhara-type energy
 
-コード中の `fukuhara` が計算する目的関数を定義し、原典、直接参照した定式化、本実装固有の規約を区別する。制約処理と更新則は [閉等辺多角形上の最適化](manifold-optimization.md)、関連研究は [技術サーベイ](technical-survey.md) を参照。
+[日本語](ja/fukuhara-type-energy.md) · [Documentation](README.md)
 
-## 出典と実装の位置づけ
+The `fukuhara` option evaluates the inverse-power sum below. See [optimization](manifold-optimization.md) for the constraints and update rules and the [survey](technical-survey.md) for related work.
 
-多角形結び目をエネルギーで調べる着想の原典は Fukuhara [1] である。本実装が直接参照した数式と数値実験の記述は Suzuki [2, §2.2, §3.2] にある。
+## Sources and implementation
 
-現在の C++ コードは過去の C コードを転用していない。公開された定義を出発点に、次を追加した再構成である。ただし、修士論文の三葉結び目と 8 の字結び目の格子初期値は、当時の頂点列と照合して収録している。
+Fukuhara [1] introduced the idea of studying polygonal knots through energy. The formulas and experiments used here follow Suzuki [2, `2.2, `3.2].
 
-- 全長 1 への尺度正規化。
-- 閉等辺多角形の接空間への勾配射影。
-- 制約を戻す数値処理。
-- 刻み幅の半減と自己交差の監視。
+The C++ implementation was written from the published definitions, independently of the earlier C code. The trefoil and figure-eight lattice vertices were checked against the original thesis inputs. This implementation adds four steps.
 
-したがって、「Fukuhara 型」は目的関数の由来を示す名前であり、最適化アルゴリズム全体が原典に記載されているという意味ではない。
+- Normalize total length to one.
+- Project the gradient onto the tangent space of closed equilateral polygons.
+- Restore the constraints numerically.
+- Halve trial step sizes and monitor crossings.
 
-## 目的関数
+The name “Fukuhara-type” identifies the source of the objective. The optimizer combines techniques from several sources.
 
-巡回順に並ぶ頂点を
+## Objective
+
+Let the vertices in cyclic order be
 
 ```math
 v_0,\ldots,v_{N-1}\in\mathbb{R}^3,
@@ -25,22 +27,22 @@ v_0,\ldots,v_{N-1}\in\mathbb{R}^3,
 e_i=v_{i+1\bmod N}-v_i
 ```
 
-とする。指数 $a\gt 0$ に対し、全頂点対から
+For exponent $a\gt 0$, sum over all distinct pairs of vertices to obtain
 
 ```math
 E_{N,a}(v)
 =\frac{1}{a}\sum_{0\le i\lt j\lt N}\lVert v_i-v_j\rVert^{-a}
 ```
 
-を計算する。隣接頂点も和に含む。既定値は `a = 2`。異なる添字の頂点が一致した配置では有限値を返さない。
+The sum includes neighboring vertices. The default is `a = 2`. The energy is nonfinite when vertices with different indices coincide.
 
-拡大率 $\lambda\gt 0$ に対して
+Under a uniform dilation by $\lambda\gt 0$ we have
 
 ```math
 E_{N,a}(\lambda v)=\lambda^{-a}E_{N,a}(v)
 ```
 
-となるため、尺度を固定しなければ一様拡大だけで値を下げられる。本実装では全長を 1 に固定し、
+Thus expansion alone would decrease the energy if the scale were free. We fix total length at one and impose
 
 ```math
 \sum_{i=0}^{N-1}e_i=0,
@@ -48,36 +50,36 @@ E_{N,a}(\lambda v)=\lambda^{-a}E_{N,a}(v)
 \lVert e_i\rVert=\frac{1}{N}
 ```
 
-を課す。Suzuki [2] の数値実験は辺長 1 の規約なので、エネルギー値を直接比較するときは尺度差を補正する必要がある。
+Suzuki [2] used unit edge lengths. Correct for the difference in scale before comparing energies.
 
-## 周囲勾配
+## Ambient gradient
 
-$r_{ij}=v_i-v_j$ と置くと、頂点 $v_i$ に関する周囲勾配は
+Write $r_{ij}=v_i-v_j$. The ambient gradient with respect to vertex $v_i$ is
 
 ```math
 \nabla_{v_i}E_{N,a}
 =-\sum_{j\ne i}\frac{r_{ij}}{\lVert r_{ij}\rVert^{a+2}}
 ```
 
-となる。`FukuharaEnergy` はエネルギー値と、頂点勾配を辺座標へ移した周囲勾配だけを返す。閉路条件、辺長制約、更新の採否は担当しない。この境界により、解析勾配と有限差分、接空間射影と制約残差を別々に検査できる。
+`FukuharaEnergy` returns the value and converts the vertex gradient to ambient edge coordinates. Separate routines enforce closure and edge lengths and decide whether to accept a trial. This lets us compare the analytic gradient with finite differences independently of projection and residual tests.
 
-## 一回の更新
+## One update
 
-1. `FukuharaEnergy` が辺座標の周囲勾配を計算する。
-2. `EquilateralPolygonManifold` が接空間へ射影する。
-3. 選択した最適化法が射影勾配または接空間上の確率的提案から更新方向を作る。
-4. 候補を閉等辺制約へ戻す。
-5. 目的関数の減少、制約誤差、補間中の離隔下界を満たす候補だけを受理する。
+1. `FukuharaEnergy` computes the ambient edge gradient.
+2. `EquilateralPolygonManifold` projects it onto the tangent space.
+3. The optimizer forms a direction from the projected gradient or a random tangent proposal.
+4. Retract the candidate onto the closed equilateral manifold.
+5. Check the constraint residual and clearance along the interpolated path. Apply the selected optimizer's acceptance rule.
 
-刻み幅は条件を満たすまで半分にするが、現在は Armijo の十分減少条件を使わない。正確な受理規則と出典は [閉等辺多角形上の最適化](manifold-optimization.md#現在の更新則) に記載している。
+With backtracking steepest descent, halve the step until the objective decreases strictly and the geometric checks pass, subject to the trial limit. Only nonlinear conjugate gradients use Armijo decrease. See [update rules](manifold-optimization.md#update-rules) for fixed steps, annealing and references.
 
-## 保証しないこと
+## Limitations
 
-この目的関数は頂点対和なので、頂点数を変えると項数も変わる。尺度をそろえただけでは、異なる $N$ のエネルギー値をそのまま比較できない。また、現在の実装について、連続曲線のエネルギーへの収束、大域最小元の一意性、最適化反復の収束率は示していない。
+The number of summands changes with the vertex count. Fixing the scale alone does not make values at different $N$ directly comparable. This implementation establishes no continuous-energy limit, unique global minimizer or convergence rate for the iteration.
 
-結び目型はエネルギー値から判定しない。各受理ステップの直線補間について、非隣接辺間距離の数値的な下界が正かを別に調べる。
+Energy does not identify knot type. For each accepted step the solver separately checks whether the numerical lower bound on distance between nonadjacent edges stays positive throughout linear interpolation.
 
-## 参考文献
+## References
 
-1. Shinji Fukuhara, “Energy of a Knot,” in *A Fête of Topology*, Academic Press, 1988, pp. 443–451. [国立国会図書館の書誌情報](https://ndlsearch.ndl.go.jp/books/R100000002-I000003176632).
-2. Takumi Suzuki, “結び目のパーシステントホモロジー,” 第 20 回数学総合若手研究集会, 2024. [公開 PDF](https://www.math.sci.hokudai.ac.jp/~wakate/mcyr/2024/pdf/suzuki_takumi.pdf).
+1. Shinji Fukuhara, “Energy of a Knot,” in *A Fête of Topology*, Academic Press, 1988, pp. 443–451. [National Diet Library catalog](https://ndlsearch.ndl.go.jp/books/R100000002-I000003176632).
+2. Takumi Suzuki, “Persistent Homology of Knots” (in Japanese), 20th Mathematics Conference for Young Researchers, 2024. [Technical report](https://www.math.sci.hokudai.ac.jp/~wakate/mcyr/2024/pdf/suzuki_takumi.pdf).

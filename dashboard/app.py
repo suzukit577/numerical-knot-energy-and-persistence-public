@@ -1,4 +1,4 @@
-"""保存済み実験の読み取り API とローカル UI 配信を所有する"""
+"""Serve the read-only experiment API and local UI."""
 
 import os
 from pathlib import Path
@@ -18,14 +18,24 @@ DATASETS = {
     "energy-flow": ("PHK_ENERGY_FLOW_DIR", "examples/scholtes-flow"),
 }
 VIEWS = {
-    "deformation": ("可逆変形と PH", "deformation", DeformationData, render_knot_deformation),
-    "energy-flow": ("エネルギー変形と PH", "energy-flow", DeformationData, render_knot_energy_flow),
+    "deformation": (
+        "Linear deformation and PH",
+        "deformation",
+        DeformationData,
+        render_knot_deformation,
+    ),
+    "energy-flow": (
+        "Energy descent and PH",
+        "energy-flow",
+        DeformationData,
+        render_knot_energy_flow,
+    ),
 }
 
 
 def create_app() -> FastAPI:
-    """起動時に入力ルートを固定し、リクエストから任意パスを受け取らない"""
-    app = FastAPI(title="結び目 PH 可視化 API", version="1.0.0", docs_url=None, redoc_url=None)
+    """Fix the data roots at startup so a request cannot supply a path."""
+    app = FastAPI(title="Knot persistence API", version="1.0.0", docs_url=None, redoc_url=None)
     roots = {
         key: Path(os.environ.get(env, PROJECT_ROOT / default)).expanduser().resolve()
         for key, (env, default) in DATASETS.items()
@@ -34,14 +44,12 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def local_origin(request: Request, call_next):
-        """他サイトのブラウザーからローカル結果へアクセスさせない"""
+        """Block browser requests from other sites."""
         origin = request.headers.get("origin")
         if request.headers.get("sec-fetch-site") == "cross-site" or (
             origin and origin != f"{request.url.scheme}://{request.url.netloc}"
         ):
-            return JSONResponse(
-                {"detail": "別の origin からのアクセスは許可していません"}, status_code=403
-            )
+            return JSONResponse({"detail": "Cross-origin access is not allowed."}, status_code=403)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -50,7 +58,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/catalog")
     def catalog():
-        """絶対パスを含めず、利用可能な画面を列挙する"""
+        """List the available views without exposing absolute paths."""
         return {
             "views": [
                 {
@@ -64,14 +72,14 @@ def create_app() -> FastAPI:
 
     @app.get("/api/views/{view_id}", response_model=ViewResponse)
     def view(view_id: str, request: Request):
-        """既存図の数値規約を保持した表示モデルを返す"""
+        """Build the view using the same numerical conventions as the plots."""
         if view_id not in VIEWS:
-            raise HTTPException(404, "画面が見つかりません")
+            raise HTTPException(404, "View not found.")
         title, dataset, loader, render = VIEWS[view_id]
         if len(request.url.query) > 4096:
-            raise HTTPException(422, "選択条件が長すぎます")
+            raise HTTPException(422, "The selection is too long.")
         if len(request.query_params.multi_items()) != len(request.query_params):
-            raise HTTPException(422, "選択条件が重複しています")
+            raise HTTPException(422, "A selection parameter occurs more than once.")
         page = Page(title, dict(request.query_params))
         try:
             render(loader.load(roots[dataset]), page)
@@ -79,9 +87,10 @@ def create_app() -> FastAPI:
         except InvalidSelection as error:
             raise HTTPException(422, str(error)) from error
         except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
-            # ファイルパスや内部例外をレスポンスへ含めない
+            # Keep local paths and internal exceptions out of the response.
             raise HTTPException(
-                409, "保存済みデータを読めません。起動時のデータ指定と生成手順を確認してください。"
+                409,
+                "Cannot read saved data. Check the input directories and the steps used to generate the data.",
             ) from error
 
     dist = PROJECT_ROOT / "frontend/dist"

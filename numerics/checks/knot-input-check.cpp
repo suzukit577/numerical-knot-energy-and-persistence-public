@@ -1,5 +1,5 @@
-// 組み込み曲線、格子入力、grid diagram の構成と辺細分の不変条件を検査する
-// エネルギーと最適化の数値検査は knot-energy-check.cpp に分離する
+// Check built-in curves, lattice inputs, grid diagrams and subdivision invariants.
+// See knot-energy-check.cpp for energy and optimizer tests.
 
 #include "knot_energy_flow/closed_polygon.hpp"
 #include "knot_energy_flow/curve_sampling.hpp"
@@ -35,7 +35,7 @@ namespace
             return false;
         }
         const ClosedPolygon polygon = knot->polygon();
-        // コンパイル時検査に加えて、Eigen へ変換した後の幾何量も確かめる
+        // Check the geometry after conversion to Eigen as well as at compile time.
         return polygon.size() == expected_count && close(polygon.length(), expected_count, 1e-14) &&
                polygon.max_edge_error(1.0) <= 1e-14 && polygon.clearance() > 0.0;
     }
@@ -48,7 +48,8 @@ namespace
             return false;
         }
         const ClosedPolygon polygon = sample_unit_length_curve_by_arclength(*curve, 32);
-        // 円の等間隔標本は最初から等辺なので、入力生成器の基準例にもなる
+        // Uniform circle samples already have equal edges, giving a reference for the input
+        // generator.
         return polygon.size() == 32 && polygon.max_edge_error(1.0 / 32.0) < 1e-12 &&
                polygon.clearance() > 0.0;
     }
@@ -79,7 +80,7 @@ namespace
         }
         for (std::size_t vertex = 0; vertex < original.size(); ++vertex)
         {
-            // 元の頂点を 3 番ごとに保持するため、細分後も同じ折れ線像を辿る
+            // Every third vertex is an original vertex. Subdivision traces the same polygon.
             if (!refined->vertices()[3 * vertex].isApprox(original.vertices()[vertex], 1e-14))
             {
                 return false;
@@ -87,7 +88,7 @@ namespace
         }
         return true;
     }
-} // 名前空間
+} // namespace
 
 int main()
 {
@@ -100,6 +101,6 @@ int main()
         std::cerr << "knot-input-check: built-in polygon inputs are invalid.\n";
         return EXIT_FAILURE;
     }
-    std::cout << "組み込み曲線、格子入力、grid diagram、辺細分を確認。\n";
+    std::cout << "Checked built-in curves, lattice inputs, grid diagrams and edge subdivision.\n";
     return EXIT_SUCCESS;
 }

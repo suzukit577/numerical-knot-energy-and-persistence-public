@@ -1,7 +1,7 @@
 #pragma once
 
-// 多角形最適化法に共通する設定、診断量、実行境界を定義する
-// 探索方向と受理則は具体アルゴリズムへ分け、実験側へ分岐を漏らさない
+// Define shared settings, diagnostics and the polygon optimizer interface.
+// Let individual methods choose directions and accept steps outside the experiment loop.
 
 #include "types.hpp"
 
@@ -20,7 +20,7 @@ namespace phk::flow
     struct TransitionSafety;
     struct RetractionStatistics;
 
-    // 数値は CSV と Python の終了理由表へ保存するため、列挙順を変更しない
+    // Keep this order. CSV output and Python termination labels use the numeric codes.
     enum class OptimizationStatus : std::uint8_t
     {
         running = 0,
@@ -54,39 +54,40 @@ namespace phk::flow
 
     struct OptimizerSettings
     {
-        // method と step_rule を分け、最急降下の固定刻みだけを比較基準として選べるようにする
+        // Separate method from step_rule to support fixed steps as a steepest descent baseline.
         OptimizationMethod method = OptimizationMethod::gradient_descent;
-        // 既定の絶対閾値に加え、初期勾配に対する相対閾値を選べる
+        // An optional threshold relative to the initial gradient complements the absolute
+        // tolerance.
         double gradient_tolerance = 1e-8;
         double relative_gradient_tolerance = 0.0;
-        // 直線探索の設定は最急降下法と共役勾配法で共有する
+        // Steepest descent and conjugate gradients share line search settings.
         std::size_t max_backtracking_attempts = 50;
         double initial_displacement_fraction = 0.05;
         double armijo_constant = 1e-4;
-        // fixed_step_size は過去実装との比較用で、辺長による再尺度化を行わない
+        // For historical comparisons use fixed_step_size without scaling by edge length.
         StepRule step_rule = StepRule::backtracking;
         double fixed_step_size = 1e-5;
-        // 確率的手法の再現条件を設定と結果メタデータへ残す
+        // Record stochastic settings in both the configuration and the results.
         std::uint64_t random_seed = 20241009;
         double initial_temperature = 1.0;
-        // 0 なら絶対温度、正なら予備提案のエネルギー差に対する倍率として解決する
+        // Zero selects absolute temperature. Positive values scale the pilot energy differences.
         double initial_temperature_scale = 0.0;
         double cooling_rate = 0.995;
         double minimum_temperature = 1e-8;
-        // 提案幅は辺長に対する比で持ち、頂点数が違う実験でも意味をそろえる
+        // Express proposal sizes as fractions of edge length across resolutions.
         double annealing_displacement_fraction = 0.02;
     };
 
     struct StepResult
     {
-        // 棄却が正常な手法もあるため、受理の有無と終了理由を独立に持つ
+        // Record acceptance separately from termination because rejection can be routine.
         bool accepted = false;
         OptimizationStatus status = OptimizationStatus::running;
         double step_size = 0.0;
         double max_displacement = 0.0;
         double transition_clearance_lower_bound = 0.0;
         double temperature = 0.0;
-        // 棄却理由と仕事量は、停止結果を局所最小値と誤読しないために累積する
+        // Accumulate work and rejection counts to help interpret a stop without assuming a minimum.
         std::uint64_t rejected_by_retraction = 0;
         std::uint64_t rejected_by_guard = 0;
         std::uint64_t rejected_by_energy = 0;
@@ -97,7 +98,7 @@ namespace phk::flow
         std::uint64_t guard_checks = 0;
     };
 
-    // 実験制御はこの生存期間だけに依存し、具体的な受理則を条件分岐として持たない
+    // The experiment uses this lifecycle without branching on acceptance rules.
     class PolygonOptimizer
     {
       public:
@@ -106,7 +107,7 @@ namespace phk::flow
         virtual double gradient_norm(const ClosedPolygon &polygon) const = 0;
     };
 
-    // エネルギー微分、制約回復、位相安全性という全手法共通の境界だけを集約する
+    // Share energy derivatives, constraint restoration and geometric checks across methods.
     class OptimizerBase : public PolygonOptimizer
     {
       public:
@@ -136,11 +137,11 @@ namespace phk::flow
         std::optional<double> initial_gradient_norm_;
     };
 
-    // enum から具象型への対応を一か所へ閉じ、呼び出し側で生成規則を重複させない
+    // Keep enum-to-type mapping here so callers need no construction logic.
     std::unique_ptr<PolygonOptimizer> make_optimizer(const DifferentiableEnergy &energy,
                                                      const EquilateralPolygonManifold &manifold,
                                                      const TopologyGuard &topology_guard,
                                                      double edge_length,
                                                      OptimizerSettings settings = {});
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

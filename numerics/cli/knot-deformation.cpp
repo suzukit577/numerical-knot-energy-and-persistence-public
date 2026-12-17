@@ -1,5 +1,5 @@
-// 使用法: knot-deformation KNOT N FRAMES [PARAMETER_START PARAMETER_END SAMPLING]
-// 引数の解釈と CSV 出力だけを担当し、曲線と線形変形の数式はライブラリへ委ねる
+// Usage: knot-deformation KNOT N FRAMES [PARAMETER_START PARAMETER_END SAMPLING]
+// Parse arguments and write CSV. The library defines the curves and linear maps.
 
 #include "knot_energy_flow/build_info.hpp"
 #include "knot_energy_flow/curve_sampling.hpp"
@@ -35,7 +35,7 @@ namespace
 
     bool parse_parameter(const char *text, double &value)
     {
-        // classic ロケールへ固定し、multi-start の再現条件を環境の小数点表記に依存させない
+        // The classic locale keeps multistart settings independent of local decimal separators.
         std::istringstream input(text);
         input.imbue(std::locale::classic());
         input >> std::noskipws >> value;
@@ -52,7 +52,7 @@ namespace
         return EXIT_FAILURE;
     }
 
-} // 名前空間
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
     for (std::uint64_t frame = 0; frame < frame_count; ++frame)
     {
         const double time = static_cast<double>(frame) / static_cast<double>(frame_count - 1);
-        // legacy mode の区間は従来値を保ち、明示区間も全体が GL^+(3) 内に留まる
+        // Keep the legacy interval. Explicit intervals must also stay within GL^+(3) throughout.
         const double parameter = parameter_start + (parameter_end - parameter_start) * time;
         const auto snapshot = deformation.at(parameter);
         const double normalized_length = snapshot.polygon.length();

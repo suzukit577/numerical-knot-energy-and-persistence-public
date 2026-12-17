@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 失敗した画面の再試行で、画面と選択条件を失わないことを実際の DOM 操作から検査する
+// Exercise the retry path in the DOM and check that it retains the view and its filters.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -25,11 +25,11 @@ function button(text: string) {
   const result = Array.from(container.querySelectorAll("button")).find(
     (element) => element.textContent === text,
   );
-  if (!result) throw new Error(`ボタンが見つかりません: ${text}`);
+  if (!result) throw new Error(`Button not found: ${text}`);
   return result;
 }
 
-test("別画面で条件を選択後に失敗しても、再読込は同じ画面と条件を再試行する", async () => {
+test("Retries the same view and filters after a failed update in a second view", async () => {
   const requests: string[] = [];
   let failSelected = true;
   vi.stubGlobal(
@@ -41,8 +41,8 @@ test("別画面で条件を選択後に失敗しても、再読込は同じ画�
           ok: true,
           json: async () => ({
             views: [
-              { id: "first", title: "最初の画面", available: true },
-              { id: "second", title: "別の画面", available: true },
+              { id: "first", title: "First view", available: true },
+              { id: "second", title: "Second view", available: true },
             ],
           }),
         };
@@ -53,20 +53,20 @@ test("別画面で条件を選択後に失敗しても、再読込は同じ画�
         failSelected
       ) {
         failSelected = false;
-        throw new Error("一時的な接続失敗");
+        throw new Error("Temporary connection error");
       }
       const second = input.includes("second");
       return {
         ok: true,
         json: async () => ({
           version: 1,
-          title: second ? "別の画面" : "最初の画面",
+          title: second ? "Second view" : "First view",
           blocks: [],
           controls: second
             ? [
                 {
                   key: "choice",
-                  label: "表示する値",
+                  label: "Value to display",
                   kind: "select",
                   value: input.includes("choice=b") ? "b" : "a",
                   options: [
@@ -81,19 +81,19 @@ test("別画面で条件を選択後に失敗しても、再読込は同じ画�
     }),
   );
   await act(async () => root.render(<App />));
-  await act(async () => button("別の画面").click());
+  await act(async () => button("Second view").click());
   const select = container.querySelector("select")!;
   await act(async () => {
     select.value = "b";
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await act(async () => button("表示を更新").click());
+  await act(async () => button("Update view").click());
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-    "一時的な接続失敗",
+    "Temporary connection error",
   );
   const countBeforeRetry = requests.length;
-  await act(async () => button("再読込").click());
-  expect(container.querySelector("main > h2")?.textContent).toBe("別の画面");
+  await act(async () => button("Retry").click());
+  expect(container.querySelector("main > h2")?.textContent).toBe("Second view");
   expect(container.querySelector("select")?.value).toBe("b");
   expect(
     requests

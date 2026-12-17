@@ -1,6 +1,6 @@
-"""初期形状の種類、CLI 指定、C++ へ渡す引数と由来情報を定義する
+"""Define initial shapes, CLI options, native arguments and provenance.
 
-実験設定は ``energy_flow_config``、PH 実行は ``frame_persistence`` が担当する
+energy_flow_config holds experiment settings and frame_persistence runs PH.
 """
 
 import re
@@ -17,7 +17,7 @@ BUILT_IN_CURVES = (
     "septfoil",
     "torus-3-4",
 )
-# 既定実験は従来の比較集合を保ち、基準円は明示指定した場合だけ加える
+# Keep the historical comparison set. Include the reference circle only on request.
 DEFAULT_BUILT_IN_CURVES = ("cinquefoil", "septfoil", "torus-3-4")
 LATTICE_KNOTS = ("trefoil", "figure-eight")
 GRID_DIAGRAMS = ("5_2", "6_1", "6_2", "6_3")
@@ -27,7 +27,7 @@ LABEL_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 
 @dataclass(frozen=True)
 class InitialShape:
-    """一つの入力元と、結果を識別するラベルを不変な値として持つ"""
+    """Bind one input source to an immutable result label."""
 
     label: str
     curve_name: str | None = None
@@ -38,7 +38,7 @@ class InitialShape:
     subdivision: int = 1
 
     def __post_init__(self) -> None:
-        # ラベルは出力ディレクトリ名になるため、パス区切りや空文字を許さない
+        # Labels become directory names, so reject empty strings and path separators.
         if not LABEL_PATTERN.fullmatch(self.label):
             raise ValueError("input labels must use letters, digits, '.', '_', or '-'")
         sources = (
@@ -64,13 +64,13 @@ class InitialShape:
                 raise ValueError("torus parameters must be coprime integers in [2, 32]")
         if not 1 <= self.subdivision <= 32:
             raise ValueError("subdivision factor must lie in [1, 32]")
-        # 細分は既に折れ線である二種類だけに定義し、曲線標本数との二重指定を避ける
+        # Allow subdivision only for polygonal inputs to avoid conflicting curve sample counts.
         if self.subdivision != 1 and self.lattice_name is None and self.grid_name is None:
             raise ValueError("subdivision is available only for lattice and grid inputs")
 
     @staticmethod
     def _discrete_spec(spec: str, choices: tuple[str, ...], option: str) -> tuple[str, str, int]:
-        """``[LABEL=]NAME[@FACTOR]`` を共通の離散入力指定として解釈する"""
+        """Parse the shared discrete input syntax ``[LABEL=]NAME[@FACTOR]``."""
         label, has_label, value = spec.partition("=")
         if not has_label:
             value = label
@@ -80,7 +80,7 @@ class InitialShape:
         except ValueError as error:
             raise ValueError(f"{option} subdivision factor must be an integer") from error
         if not has_label:
-            # 自動ラベルにも点数差を残し、同じ形状の複数細分を同時指定できるようにする
+            # Include the subdivision in generated labels to distinguish resolutions in one run.
             label = name if factor == 1 else f"{name}-x{factor}"
         if not label or name not in choices:
             raise ValueError(f"{option} must select one of: {', '.join(choices)}")
@@ -88,24 +88,24 @@ class InitialShape:
 
     @classmethod
     def built_in(cls, name: str) -> "InitialShape":
-        """組み込み媒介表示を同名のデータセット入力にする"""
+        """Use the name of the built-in parametrization as the input label."""
         return cls(label=name, curve_name=name)
 
     @classmethod
     def lattice_from_spec(cls, spec: str) -> "InitialShape":
-        """格子結び目の名前と任意の辺細分係数を解釈する"""
+        """Parse a lattice knot name and optional edge subdivision factor."""
         label, name, factor = cls._discrete_spec(spec, LATTICE_KNOTS, "--lattice")
         return cls(label=label, lattice_name=name, subdivision=factor)
 
     @classmethod
     def grid_from_spec(cls, spec: str) -> "InitialShape":
-        """Grid diagram の名前と任意の辺細分係数を解釈する"""
+        """Parse a grid diagram name and optional edge subdivision factor."""
         label, name, factor = cls._discrete_spec(spec, GRID_DIAGRAMS, "--grid")
         return cls(label=label, grid_name=name, subdivision=factor)
 
     @classmethod
     def from_spec(cls, spec: str) -> "InitialShape":
-        """``LABEL=PATH`` を検証し、外部頂点列入力へ変換する"""
+        """Validate ``LABEL=PATH`` and build an external vertex input."""
         label, separator, path_text = spec.partition("=")
         if not separator or not path_text:
             raise ValueError("--input must have the form LABEL=PATH")
@@ -113,7 +113,7 @@ class InitialShape:
 
     @classmethod
     def torus_from_spec(cls, spec: str) -> "InitialShape":
-        """``LABEL=P,Q`` を 1 成分のトーラス結び目入力へ変換する"""
+        """Parse ``LABEL=P,Q`` as a single-component torus knot."""
         label, separator, parameter_text = spec.partition("=")
         values = parameter_text.split(",")
         if not separator or len(values) != 2:
@@ -125,7 +125,7 @@ class InitialShape:
         return cls(label=label, torus_parameters=parameters)
 
     def native_arguments(self, experiment_dir: Path, point_count: int) -> tuple[list[str], dict]:
-        """C++ の引数と、結果へ保存する入力元情報を返す"""
+        """Return native arguments and input metadata for the results."""
         if self.curve_name is not None:
             return ["curve", self.curve_name, str(point_count)], {
                 "kind": "built-in-curve",
@@ -161,7 +161,7 @@ class InitialShape:
             }
         assert self.input_path is not None
         copied_input = experiment_dir / "input-points.txt"
-        # C++ が読んだバイト列を残し、元ファイルの変更から再現性を守る
+        # Preserve the bytes used by C++ in case the original file changes.
         shutil.copyfile(self.input_path, copied_input)
         return ["points", str(copied_input)], {
             "kind": "point-file",

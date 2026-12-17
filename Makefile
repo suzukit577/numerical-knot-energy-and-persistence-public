@@ -1,15 +1,15 @@
 .DEFAULT_GOAL := check-analysis
 
-# 生成物と依存環境をリポジトリ内へ閉じ、再現時にシステム環境を変更しない
+# Keep generated files and dependencies local to the project.
 PYTHON ?= python3
 UV ?= uv
 CXX ?= c++
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CPPFLAGS += -I"$(CURDIR)/numerics" -I"$(CURDIR)/.native-env/include/eigen3"
-# 実際のフラグを CLI から取得できるよう、1 引数のマクロとして渡す
+# Pass the actual CLI flags as a single macro argument.
 CPPFLAGS += '-DPHK_BUILD_FLAGS="$(CXXFLAGS)"'
 NATIVE_BUILD_DIR := .build/numerics
-# ダッシュボードは同梱した小規模データですぐ開き、再計算結果はoutput/へ分離する
+# Open the bundled examples by default and keep new experiments under output/.
 DEFORMATION_DATA ?= examples/deformation
 ENERGY_FLOW_DATA ?= examples/scholtes-flow
 DEFORMATION_OUTPUT ?= output/analysis/deformation-local
@@ -49,7 +49,7 @@ quality-setup:
 security-setup:
 	UV_CACHE_DIR="$(CURDIR)/.cache/uv" UV_PYTHON_DOWNLOADS=never $(UV) sync --locked --inexact --all-groups --python "$(PYTHON)"
 
-# hookとキャッシュをプロジェクト内へ閉じ、ユーザー全体のGit設定を変更しない
+# Keep hooks and caches local without changing global Git settings.
 hooks-setup: quality-setup
 	git config core.hooksPath .githooks
 	PRE_COMMIT_HOME="$(CURDIR)/.cache/pre-commit" .venv/bin/pre-commit install-hooks
@@ -187,18 +187,18 @@ numerical-study: analysis-setup numerics
 	sh scripts/analysis-env.sh .venv/bin/python analysis/run_numerical_study.py \
 		"$(NUMERICAL_STUDY_OUTPUT)"
 
-# GitHubで直接読める比較図と動画を、同梱済みの小規模データから再生成する
+# Regenerate GitHub figures and video from the bundled examples.
 repository-report: analysis-setup
 	sh scripts/analysis-env.sh .venv/bin/python analysis/generate_repository_report.py
 
 check-report: analysis-setup
 	sh scripts/analysis-env.sh .venv/bin/python scripts/check-repository-report.py
 
-# TikZ の正本をコンパイルし、GitHub が直接表示できる SVG へ変換する
+# Compile the TikZ source and convert it to SVG for GitHub.
 docs-figures:
 	sh scripts/render-doc-figures.sh
 
-# 保存済みデータだけを読み、ループバック以外へ待ち受けない
+# Serve only saved results and listen on loopback.
 dashboard: dashboard-setup frontend-build
 	PHK_DEFORMATION_DIR="$(DEFORMATION_DATA)" PHK_ENERGY_FLOW_DIR="$(ENERGY_FLOW_DATA)" \
 		sh scripts/analysis-env.sh .venv/bin/uvicorn app:app --app-dir dashboard --host 127.0.0.1 --port "$(DASHBOARD_PORT)"
@@ -241,7 +241,7 @@ check-security: security-setup check-sanitizers
 clean:
 	rm -rf .build
 
-# UI の依存と生成物もリポジトリ内に置く
+# Keep dependencies and web builds inside the repository.
 .PHONY: frontend-setup frontend-build frontend-check
 frontend-setup:
 	npm --prefix frontend ci --ignore-scripts

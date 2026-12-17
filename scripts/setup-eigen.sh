@@ -1,6 +1,6 @@
 #!/bin/sh
-# Eigenのアーカイブを取得してチェックサムを照合し、プロジェクト内へ配置する
-# header-only依存でも版と取得物を固定し、開発機とCIで同じ数値実装を使う
+# Fetch Eigen, verify the checksum and install inside the project.
+# Pin header-only dependencies too so local builds and CI use the same numerical code.
 set -eu
 export LC_ALL=C
 
@@ -46,7 +46,7 @@ eigen_hash() {
 mkdir -p "$eigen_cache" "$(dirname "$eigen_stamp")"
 if [ ! -f "$eigen_archive" ]; then
     eigen_download=$(mktemp "$eigen_cache/eigen.download.XXXXXX")
-    # 一時名のまま検証し、中断された取得物をキャッシュとして残さない
+    # Verify under a temporary name so a partial download cannot become a cached archive.
     curl --fail --location --retry 3 --connect-timeout 30 \
         --output "$eigen_download" "$eigen_url"
     if [ "$(eigen_hash "$eigen_download")" != "$eigen_sha" ]; then
@@ -76,7 +76,7 @@ mkdir -p "$eigen_stage/eigen3"
 cp -R "$eigen_source/Eigen" "$eigen_source/unsupported" "$eigen_stage/eigen3/"
 cp "$eigen_source/COPYING.MPL2" "$eigen_stage/eigen3/"
 
-# 実際のinclude pathでコンパイルし、配置ミスをセットアップ時に検出する
+# Compile with the actual include path to detect installation errors during setup.
 eigen_probe=$(mktemp -d "$eigen_cache/eigen-probe.XXXXXX")
 cat >"$eigen_probe/probe.cpp" <<'CPP'
 #include <Eigen/Core>

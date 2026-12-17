@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTTP 契約、全画面の保存済みデータ、選択と読取境界を検証する"""
+"""Test HTTP responses, saved data in each view, selections and file access limits."""
 
 import json
 import os
@@ -20,15 +20,15 @@ from presentation import Page  # noqa: E402
 
 
 def blocks_of(blocks, kind):
-    """折り畳み領域を含めて同じ種類の表示要素を抽出する"""
+    """Collect blocks of one kind, including those inside collapsible sections."""
     return [block for block in blocks if block["kind"] == kind] + [
         child for block in blocks for child in blocks_of(block["children"], kind)
     ]
 
 
 def main():
-    """ソケットなしで正常系と外部入力の失敗系を確認する"""
-    # HTTP 応答へ直列化する段階でも、微小値と欠損を区別する
+    """Exercise valid requests and invalid external inputs without opening a socket."""
+    # Keep small numbers distinct from missing values through HTTP serialization.
     small_values = [1.23456789123e-12, 1.23456789123e-14, 1.23456789123e-15, 0.0, None]
     page = Page("precision", {})
     page.table(pd.DataFrame({"persistence": small_values}))
@@ -44,7 +44,7 @@ def main():
             view = response.json()
             assert view["version"] == 1
             assert len(blocks_of(view["blocks"], "figure")) >= 2
-            # 初期値だけでなく全結び目・端の選択肢と PH 軌跡を通す
+            # Exercise all knots, endpoint choices and available tracks beyond the default selection.
             for control in view["controls"]:
                 if control["kind"] != "select":
                     continue
@@ -111,7 +111,7 @@ def main():
             except ValueError:
                 pass
             else:
-                raise AssertionError("読取ルート外への参照を拒否できませんでした")
+                raise AssertionError("A path outside the configured data root was accepted.")
         missing = {env: str(inside) for env, _ in DATASETS.values()}
         with (
             patch.dict(os.environ, missing),

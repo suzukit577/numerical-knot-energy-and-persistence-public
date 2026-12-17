@@ -1,7 +1,7 @@
 #pragma once
 
-// ラベル付き閉多角形の座標、表現変換、制約に依存しない幾何量
-// 媒介曲線の標本化と等辺制約の回復は、それぞれ専用モジュールへ分離する
+// Store labeled vertices, convert representations and compute unconstrained geometry.
+// Separate modules sample parametric curves and restore equal edge lengths.
 
 #include "types.hpp"
 
@@ -23,14 +23,14 @@ namespace phk::flow
     struct ClearanceReport
     {
         ClearanceWitness witness;
-        // lower_bound は全対象辺対の保守的下界の最小値で、witness と別の辺対でもよい
+        // The minimum conservative lower_bound may come from a pair other than the witness.
         double lower_bound = 0.0;
     };
 
     class ClosedPolygon
     {
       public:
-        // 頂点ラベルは巡回的であり、辺 i は頂点 i と i + 1 mod N を結ぶ
+        // Labels are cyclic. Edge i joins vertex i to vertex (i + 1) mod N.
         explicit ClosedPolygon(std::vector<Vec3> vertices);
 
         static ClosedPolygon from_edges(const EdgeVector &edges);
@@ -54,4 +54,4 @@ namespace phk::flow
         std::vector<Vec3> vertices_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

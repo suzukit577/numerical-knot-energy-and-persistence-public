@@ -1,0 +1,61 @@
+comparison_header = "| Knot | Energy decrease | Bottleneck distance |"
+condition = "{n} vertices, up to {frames} frames and {steps} trials between frames"
+mixed = "settings vary by run (see each results.json)"
+summary = """Across {count} starting shapes for the figure-eight knot, the relative spread in final energy was {spread:.3f}%. Run `{label}` had the smallest clearance between edges at least three indices apart ({clearance:.3g}). In its last frame, the closest nonadjacent edges were {edge_i} and {edge_j}, with a cyclic gap of {gap}. These endpoints do not establish distinct local minima. Vertex repulsion does not act directly on edge interiors, so check the gradient, the closest pair and the reasons for rejected steps as well."""
+report = """
+# Numerical results
+
+[日本語](ja/numerical-results.md) · [Documentation](README.md)
+
+Compare the bundled runs here or step through the frames in the [local dashboard](web-dashboard.md). For definitions, see [Scholtes’ discrete Möbius energy](scholtes-mobius-energy.md), [Fukuhara-type energy](fukuhara-type-energy.md), [persistence metrics](persistence-metrics.md) and [output columns](data-analysis.md).
+
+![Energy and distance from the initial persistence diagram](assets/energy-ph-comparison.svg)
+
+## A lattice trefoil
+
+[![The trefoil and its persistence diagram over time](assets/energy-ph-evolution.gif)](assets/energy-ph-evolution.mp4)
+
+Select the animation to open the H.264 video. The blue curve shows the current polygon and the dashed gray curve shows the initial {vertices}-vertex lattice trefoil. `ENERGY DROP FROM START` is the relative decrease in energy. `PH SHIFT FROM START` is the bottleneck distance from the initial diagram. `NO-CROSSING MARGIN` bounds the distance between nonadjacent edges from below throughout a step. Edges two indices apart can cap this bound at the edge length $h$, even when distant strands are well separated.
+
+The {model} energy (exponent {exponent:g}) fell from {initial:.3f} to {final:.3f}. The solver attempted {trials} of at most {limit} steps and accepted {accepted}. It stopped because {reason}. The projected gradient norm fell from {g0:.3g} to {g1:.3g} with a stopping threshold of {tolerance:.3g}. The bounds were positive at every saved frame and every accepted step passed the crossing check. These checks do not establish local or global minimality.
+
+## Two objectives on three knots
+
+| Energy | Initial shape | Energy change | Final bottleneck distance | Final normalized entropy | Minimum path bound |
+| --- | --- | ---: | ---: | ---: | ---: |
+{energy_rows}
+
+All polygons have unit length. The comparison uses {condition}. The Scholtes exponent is {scholtes:g} by definition. The Fukuhara-type runs use exponent {fukuhara:g}. At exponent 2 and fixed vertex count and edge length, the two objectives differ only by a positive scale factor and an additive constant. Choosing exponent 3 lets a change in objective affect the path. These small tests establish neither a ranking of the objectives nor a general trend by knot type.
+
+## Sensitivity to the starting shape
+
+We applied {count} invertible linear maps to each polygon and ran Scholtes descent for the same trial budget. The panels show normalized energy, bottleneck distance from each run's initial diagram and lower bounds on clearance during updates.
+
+![Energy, persistence and clearance across starting shapes](assets/multistart-comparison.svg)
+
+| Knot | Initial spread | Final energy range | Final spread | Final diagram diameter | Largest final gradient norm | Minimum path bound |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+{start_rows}
+
+Each start used {n} vertices, {frames} frames and {steps} trials between frames. The {count} starting shapes sample one family of invertible maps over [{lo:g}, {hi:g}]. They cover only a narrow range of configurations. The diameter is the maximum pairwise bottleneck distance among the {count} final diagrams for the same knot.
+
+A large terminal gradient can indicate unfinished descent. A small path bound can indicate proximity to a constraint boundary. Finite runs alone cannot distinguish different local minima.
+
+## Further experiments
+
+Run `make numerical-study` to vary the vertex count, optimizer and number of equal-arclength samples for PH. Compare steepest descent, nonlinear conjugate gradients and simulated annealing, with optional fixed steps. Settings and runtime vary, so the study writes a separate `output/analysis/numerical-study-local/study.csv`. See the [column definitions](data-analysis.md#study-output) and [study commands](getting-started.md#resolution-optimizers-and-ph-sampling).
+"""
+[knots]
+trefoil = "Trefoil"
+figure-eight = "Figure-eight"
+cinquefoil = "Cinquefoil"
+[energy]
+scholtes = "Scholtes discrete Möbius"
+fukuhara = "Fukuhara-type"
+[termination]
+gradient_tolerance = "the projected gradient norm reached the tolerance"
+maximum_iterations = "it reached the iteration limit"
+step_rejected = "no trial met both the clearance and decrease conditions"
+invalid_gradient = "it could not compute a finite gradient"
+temperature_floor = "the annealing temperature reached its lower bound"
+invalid_direction = "it could not construct a finite search direction"

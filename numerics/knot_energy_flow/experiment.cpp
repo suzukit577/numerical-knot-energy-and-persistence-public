@@ -1,5 +1,5 @@
-// 一つの初期多角形について、初期等辺化、最適化、診断量、CSV 出力を統括する
-// 個々の数式は各クラスへ委ね、このファイルは処理順と失敗境界だけを管理する
+// Equalize one polygon, optimize it, collect diagnostics and write CSV.
+// The numerical classes implement the formulas. This file orders operations and handles failure.
 
 #include "experiment.hpp"
 
@@ -30,9 +30,9 @@ namespace phk::flow
         {
             explicit Snapshot(ClosedPolygon value) : polygon(std::move(value)) {}
 
-            // 保存間隔内の全受理ステップを要約し、表示フレームだけの検査にしない
+            // Summarize every accepted step between saved frames so no transition goes unchecked.
             ClosedPolygon polygon;
-            // iterations は提案総数、accepted_steps は実際に形状を更新した回数を表す
+            // iterations counts all proposals. accepted_steps counts shape updates.
             std::uint64_t iterations = 0;
             std::uint64_t accepted_steps = 0;
             OptimizationStatus status = OptimizationStatus::running;
@@ -40,7 +40,8 @@ namespace phk::flow
             double max_displacement = 0.0;
             double step_size = 0.0;
             double temperature = 0.0;
-            // 累積仕事量と棄却理由を保存し、値だけで停止原因を推測しなくて済むようにする
+            // Record cumulative work and rejection reasons so the final value need not explain
+            // termination.
             std::uint64_t rejected_by_retraction = 0;
             std::uint64_t rejected_by_guard = 0;
             std::uint64_t rejected_by_energy = 0;
@@ -56,8 +57,8 @@ namespace phk::flow
                                 const TopologyGuard &topology_guard, double &transition_bound)
         {
             transition_bound = polygon.clearance_lower_bound();
-            // 初期等辺化でも途中の自己交差を許さない。完成形だけを検査すると、
-            // 前処理中に結び目型が変わる経路を見逃すためである
+            // Check the path during initial edge equalization too. An endpoint check alone
+            // could miss a change in knot type during preprocessing.
             for (std::size_t iteration = 0; iteration < 800; ++iteration)
             {
                 if (manifold.constraint_error(polygon) <= 1e-12 * manifold.edge_length())
@@ -87,18 +88,20 @@ namespace phk::flow
                             double initialization_bound)
         {
             const double energy_value = energy.value(snapshot.polygon);
-            // 最適化法によらず同じ列を出し、後段の比較表を分岐させない
+            // Use the same columns for every optimizer to simplify downstream comparisons.
             const double gradient_norm = optimizer.gradient_norm(snapshot.polygon);
             const double polygon_length = snapshot.polygon.length();
             const double edge_error = snapshot.polygon.max_edge_error(edge_length);
-            // witness も一度だけ求め、距離と辺番号を同じ計算に結び付ける
+            // Compute the witness once so the distance and edge indices refer to the same
+            // calculation.
             const ClearanceWitness clearance = snapshot.polygon.clearance_witness();
-            // 添字差 2 の局所的な折れ曲が全体の strand 間接近を隠さないよう分離する
+            // Report nonlocal clearance separately so a local bend at a gap of two cannot mask it.
             const ClearanceWitness nonlocal_clearance = snapshot.polygon.clearance_witness(3);
             for (std::size_t vertex = 0; vertex < snapshot.polygon.size(); ++vertex)
             {
                 const Vec3 &point = snapshot.polygon.vertices()[vertex];
-                // フレーム診断量は頂点行へ複製し、CSV 単独で形状と状態を復元可能にする
+                // Repeat frame diagnostics on vertex rows so the CSV alone recovers geometry and
+                // state.
                 output << frame << ',' << time << ',' << snapshot.iterations << ','
                        << snapshot.accepted_steps << ',' << static_cast<int>(snapshot.status) << ','
                        << (snapshot.status == OptimizationStatus::gradient_tolerance ? 1 : 0) << ','
@@ -117,7 +120,7 @@ namespace phk::flow
                        << ',' << snapshot.elapsed_seconds << '\n';
             }
         }
-    } // 名前空間
+    } // namespace
 
     EnergyFlowExperiment::EnergyFlowExperiment(ClosedPolygon initial_polygon,
                                                std::size_t frame_count, std::size_t steps_per_frame,
@@ -138,7 +141,8 @@ namespace phk::flow
             return EXIT_FAILURE;
         }
         ClosedPolygon polygon = *normalized;
-        // 全長を 1 に固定すると辺長、エネルギー、変位閾値の比較尺度が一意に決まる
+        // Unit total length sets a common scale for edge lengths, energy and displacement
+        // thresholds.
         const double edge_length = 1.0 / static_cast<double>(polygon.size());
         const EquilateralPolygonManifold manifold(edge_length);
         const SegmentClearanceGuard topology_guard;
@@ -154,13 +158,13 @@ namespace phk::flow
 
         const FukuharaEnergy fukuhara_energy(exponent_);
         const ScholtesMobiusEnergy scholtes_energy(edge_length);
-        // 目的関数だけを動的に選び、制約、最適化器、型保存検査は共有する
+        // Share constraints, optimizers and crossing checks across objective functions.
         const DifferentiableEnergy *energy = &scholtes_energy;
         if (energy_kind_ == EnergyKind::fukuhara)
         {
             energy = &fukuhara_energy;
         }
-        // factory 以後の実験ループは具象最適化法を知らず、同じ状態遷移だけを扱う
+        // After construction the loop uses the same state transitions for all optimizers.
         const auto optimizer =
             make_optimizer(*energy, manifold, topology_guard, edge_length, optimizer_settings_);
         if (!optimizer)
@@ -169,7 +173,7 @@ namespace phk::flow
             return EXIT_FAILURE;
         }
         std::vector<Snapshot> snapshots;
-        // 出力を後段でまとめ、時刻の正規化と CSV の列順を一か所で確定する
+        // Write frames together to normalize time and define CSV column order in one place.
         snapshots.reserve(frame_count_);
         const auto optimization_started = std::chrono::steady_clock::now();
         const double initial_temperature =
@@ -193,7 +197,7 @@ namespace phk::flow
         OptimizationStatus status = OptimizationStatus::running;
         for (std::size_t frame = 1; frame < frame_count_; ++frame)
         {
-            // フレーム内の下界は受理された各遷移の最小値として保存する
+            // Keep the smallest clearance bound over all accepted transitions in each interval.
             double transition_bound = std::numeric_limits<double>::infinity();
             double max_displacement = 0.0;
             double step_size = 0.0;
@@ -202,7 +206,7 @@ namespace phk::flow
                  step < steps_per_frame_ && status == OptimizationStatus::running; ++step)
             {
                 const StepResult result = optimizer->advance(polygon);
-                // 棄却も最適化法が行った一試行なので iterations には常に数える
+                // A rejected proposal still counts as one optimizer iteration.
                 ++iterations;
                 rejected_by_retraction += result.rejected_by_retraction;
                 rejected_by_guard += result.rejected_by_guard;
@@ -217,7 +221,7 @@ namespace phk::flow
                 if (iterations == 1 &&
                     optimizer_settings_.method == OptimizationMethod::simulated_annealing)
                 {
-                    // 尺度推定を使った場合は、設定値でなく解決後の T0 を初期フレームに残す
+                    // When estimating the scale, store the resolved T0 in the first frame.
                     snapshots.front().temperature = result.temperature;
                 }
                 if (result.status != OptimizationStatus::running)
@@ -227,7 +231,7 @@ namespace phk::flow
                 }
                 if (!result.accepted)
                 {
-                    // 焼きなまし法の Metropolis 棄却は正常な自己遷移なので反復を続ける
+                    // Metropolis rejection is a valid self-transition. Continue annealing.
                     continue;
                 }
                 ++accepted_steps;
@@ -237,12 +241,13 @@ namespace phk::flow
             }
             if (!std::isfinite(transition_bound))
             {
-                // 受理遷移がない場合も、診断距離ではなく位相監視と同じ安全下界を保存する
+                // With no accepted transition, record the same conservative bound used by the
+                // guard.
                 transition_bound = polygon.clearance_lower_bound();
             }
             if (frame + 1 == frame_count_ && status == OptimizationStatus::running)
             {
-                // 保存枠を使い切ったこととアルゴリズム内部の失敗を別の終了理由として残す
+                // Distinguish exhausting the frame budget from an internal failure.
                 status = OptimizationStatus::maximum_iterations;
             }
             Snapshot snapshot(polygon);
@@ -265,7 +270,7 @@ namespace phk::flow
                                            std::chrono::steady_clock::now() - optimization_started)
                                            .count();
             snapshots.push_back(std::move(snapshot));
-            // 内部停止後に同じ形状を複製しても情報は増えず、後段の PH 計算だけが増える
+            // Duplicating the last frame after termination would only repeat the PH calculation.
             if (status != OptimizationStatus::running)
             {
                 break;
@@ -273,7 +278,7 @@ namespace phk::flow
         }
 
         output.imbue(std::locale::classic());
-        // Python 側が列名と数値 status を契約として読むため、ここで schema を固定する
+        // Python reads column names and numeric status codes as a fixed schema.
         output << std::setprecision(std::numeric_limits<double>::max_digits10)
                << "frame,time,iteration,accepted_step,termination_code,converged,vertex,x,y,z,"
                   "energy,gradient_norm,"
@@ -286,7 +291,7 @@ namespace phk::flow
                   "retraction_newton_iterations,guard_checks,elapsed_seconds\n";
         for (std::size_t frame = 0; frame < snapshots.size(); ++frame)
         {
-            // time は物理時間ではなく、可視化と PH 時系列用の正規化された保存時刻である
+            // Time indexes saved frames on a normalized scale for visualization and PH analysis.
             const double time =
                 static_cast<double>(frame) / static_cast<double>(snapshots.size() - 1);
             write_snapshot(output, frame, time, snapshots[frame], *energy, *optimizer, edge_length,
@@ -295,4 +300,4 @@ namespace phk::flow
         return output ? EXIT_SUCCESS : EXIT_FAILURE;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

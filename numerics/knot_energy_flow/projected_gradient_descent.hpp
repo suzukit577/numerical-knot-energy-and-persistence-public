@@ -1,7 +1,7 @@
 #pragma once
 
-// 射影最急降下法の探索方向と backtracking／固定刻みの受理則を定義する
-// 共通のレトラクションと型監視は OptimizerBase へ委ねる
+// Define projected steepest descent with backtracking and fixed steps.
+// OptimizerBase handles retraction and crossing checks.
 
 #include "optimizer.hpp"
 
@@ -19,4 +19,4 @@ namespace phk::flow
         StepResult advance(ClosedPolygon &polygon) override;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

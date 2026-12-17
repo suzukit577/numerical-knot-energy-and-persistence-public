@@ -1,5 +1,5 @@
-// Polak–Ribière+ 方向、射影ベクトル輸送、Armijo 直線探索を実装する
-// 履歴が不適切な場合は負勾配へ再始動し、降下方向という不変条件を保つ
+// Compute Polak–Ribière+ directions with projection transport and Armijo line search.
+// Restart along the negative gradient when history fails to give a descent direction.
 
 #include "conjugate_gradient.hpp"
 
@@ -55,7 +55,7 @@ namespace phk::flow
         {
             EdgeVector transported_gradient;
             EdgeVector transported_direction;
-            // 異なる基点の接ベクトルは直接加えず、現在点の接空間へ射影して輸送する
+            // Transport vectors to the current tangent space by projection before adding them.
             if (manifold_.project_tangent(polygon, previous_gradient_, transported_gradient) &&
                 manifold_.project_tangent(polygon, previous_direction_, transported_direction))
             {
@@ -66,7 +66,7 @@ namespace phk::flow
                 }
                 const double denominator = inner_product(previous_gradient_, previous_gradient_);
                 const double numerator = inner_product(gradient, gradient_difference);
-                // PR+ は負の係数を 0 に切り上げ、必要なとき自動的に最急降下へ再始動する
+                // PR+ clips negative coefficients to zero, restarting with steepest descent.
                 const double beta = denominator > 0.0 && std::isfinite(numerator)
                                         ? std::max(0.0, numerator / denominator)
                                         : 0.0;
@@ -80,7 +80,7 @@ namespace phk::flow
         double directional_derivative = inner_product(gradient, direction);
         if (!std::isfinite(directional_derivative) || !(directional_derivative < 0.0))
         {
-            // PR+ でも丸め誤差や曲率で非降下方向になり得るため、その場で履歴を捨てる
+            // Curvature or roundoff can still prevent descent. Discard the history in that case.
             direction = gradient;
             for (Vec3 &value : direction)
             {
@@ -97,7 +97,8 @@ namespace phk::flow
             return result;
         }
 
-        // 全体ノルムではなく最大辺成分で尺度化し、どの辺も初期変位上限を超えないようにする
+        // Scale by the largest edge component to enforce the initial displacement cap on every
+        // edge.
         double step_size = settings_.initial_displacement_fraction * edge_length_ / maximum;
         const double current_energy = energy_.value(polygon);
         ++result.energy_evaluations;
@@ -126,12 +127,12 @@ namespace phk::flow
             {
                 const double candidate_energy = energy_.value(candidate);
                 ++result.energy_evaluations;
-                // レトラクション上の一階モデルに対して Armijo の十分減少を課す
+                // Test Armijo decrease against the first-order model along the retraction.
                 const double threshold =
                     current_energy + settings_.armijo_constant * step_size * directional_derivative;
                 if (std::isfinite(candidate_energy) && candidate_energy <= threshold)
                 {
-                    // 次反復では新しい基点へ輸送するため、移動前の接ベクトルを履歴として保存する
+                    // Keep the old tangent vectors for transport to the next base point.
                     previous_gradient_ = gradient;
                     previous_direction_ = direction;
                     has_history_ = true;
@@ -145,7 +146,7 @@ namespace phk::flow
                 }
                 ++result.rejected_by_energy;
             }
-            // 方向は保ったまま局所モデルが妥当になるまで候補だけを縮小する
+            // Shrink the trial step along the same direction until the local model applies.
             step_size *= 0.5;
         }
 
@@ -154,4 +155,4 @@ namespace phk::flow
         return result;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

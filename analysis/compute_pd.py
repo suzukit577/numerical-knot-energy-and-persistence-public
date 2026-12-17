@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""一つの点群から HomCloud の非加重 Alpha filtration と 1 次 PH を計算する
+"""Compute degree-one PH for one point cloud using HomCloud's unweighted alpha filtration.
 
-複数フレームの実行順や指標集計は扱わず、点群ファイルと PH 成果物の境界だけを担う
+Handle point files and PH artifacts here. Callers schedule frames and aggregate metrics.
 """
 
 import argparse
@@ -14,8 +14,8 @@ from io import BytesIO
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-# HomCloud と Matplotlib を読み込む前にキャッシュ先を固定し、ユーザー全体の状態へ
-# フォールバックさせず、リポジトリ内だけで解析を再現できるようにする
+# Choose local caches before importing HomCloud and Matplotlib to keep the analysis
+# reproducible without falling back to user-wide state.
 os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_ROOT / ".cache/matplotlib"))
 os.environ.setdefault("XDG_CACHE_HOME", str(PROJECT_ROOT / ".cache"))
 
@@ -24,7 +24,7 @@ import numpy as np
 
 
 def finite_off_diagonal_pairs(raw_pairs: np.ndarray) -> tuple[np.ndarray, int]:
-    """丸め誤差内の対角線対を除き、数値的に意味のある有限対だけを返す"""
+    """Return finite pairs after removing diagonal pairs within roundoff."""
     if raw_pairs.size == 0:
         return np.empty((0, 2), dtype=np.float64), 0
     pairs = np.asarray(raw_pairs, dtype=np.float64).reshape((-1, 2))
@@ -32,8 +32,8 @@ def finite_off_diagonal_pairs(raw_pairs: np.ndarray) -> tuple[np.ndarray, int]:
         raise ValueError("Persistence pairs must contain finite nonnegative radii.")
     lifetimes = pairs[:, 1] - pairs[:, 0]
     scale = np.maximum(1.0, np.max(np.abs(pairs), axis=1))
-    # 格子点群では同値の単体が多く、理論上の零寿命対が数 ulp だけ負になる
-    # 入力を摂動せず、対角線が無限重複度をもつ通常の図の規約に従って除外する
+    # Lattice ties can give theoretically zero lifetimes a negative value of a few ulps.
+    # Treat them as diagonal points of infinite multiplicity without perturbing the input.
     diagonal_tolerance = 64.0 * np.finfo(np.float64).eps * scale
     if (lifetimes < -diagonal_tolerance).any():
         raise ValueError("A persistence pair has a negative lifetime beyond roundoff.")
@@ -42,9 +42,9 @@ def finite_off_diagonal_pairs(raw_pairs: np.ndarray) -> tuple[np.ndarray, int]:
 
 
 def intrinsic_coordinates(points: np.ndarray) -> tuple[np.ndarray, int, str]:
-    """距離を保つアフィン包座標と、その次元・変換種別を返す"""
-    # Alpha filtration はユークリッド距離だけで決まる。アフィン包の正規直交基底へ
-    # 座標を移せば、平面曲線を R^3 で与えても距離を変えずに退化を避けられる
+    """Return isometric affine-hull coordinates, dimension and transformation type."""
+    # The alpha filtration depends on Euclidean distances. An orthonormal basis of the
+    # affine hull avoids degeneracy for planar curves in 3D while preserving all distances.
     centered = points - points[0]
     _, singular_values, right_vectors = np.linalg.svd(centered, full_matrices=False)
     if singular_values.size == 0 or singular_values[0] == 0.0:
@@ -60,10 +60,10 @@ def intrinsic_coordinates(points: np.ndarray) -> tuple[np.ndarray, int, str]:
 
 
 def compute_diagram(points_path: Path, output_dir: Path, degree: int = 1) -> dict:
-    """入力を保持し、図・有限対・本質的生成時刻・メタデータを保存する"""
+    """Keep the input and save the diagram, finite pairs, essential births and metadata."""
     points_path = points_path.resolve()
-    # 直後に解析するバイト列そのものをハッシュする。後から読み直すと、HomCloudの
-    # 計算中に別プロセスが入力を置換した場合に異なるファイルを記録しかねない
+    # Hash the exact bytes about to be analyzed. Rereading after HomCloud runs could
+    # record another file if a concurrent process replaced the input.
     input_bytes = points_path.read_bytes()
     points = np.loadtxt(BytesIO(input_bytes), dtype=np.float64, ndmin=2)
     if points.shape[1] not in (2, 3):
@@ -79,11 +79,11 @@ def compute_diagram(points_path: Path, output_dir: Path, degree: int = 1) -> dic
     if not 0 <= degree < intrinsic_dimension:
         raise ValueError(f"Degree must be between 0 and {intrinsic_dimension - 1} for this input.")
 
-    # 空であっても既存ディレクトリは上書きせず、異なる計算結果の混在を防ぐ
+    # Reject even empty existing directories to avoid mixing runs.
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=False)
     pdgm_path = output_dir / "alpha.pdgm"
-    # HomCloud の既定値は半径の二乗なので、文書の filtration に合わせ半径を使う
+    # Use radii for this filtration. HomCloud defaults to squared radii.
     with hc.PDList.from_alpha_filtration(
         analysis_points,
         squared=False,
@@ -144,7 +144,7 @@ def compute_diagram(points_path: Path, output_dir: Path, degree: int = 1) -> dic
 
 
 def main() -> None:
-    """CLI 入力を解釈し、保存した図の点数を報告する"""
+    """Parse CLI arguments and report the number of points in the saved diagram."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "points", type=Path, help="Headerless, whitespace-separated point coordinates"

@@ -1,80 +1,82 @@
-# 実装アーキテクチャ
+# Architecture
 
-この文書は、C++ 数値計算、Python 解析、表示層の境界とデータの流れを説明する。ファイルごとの担当は [モジュール責務](module-guide.md)、数式は [Scholtes の離散 Möbius エネルギー](scholtes-mobius-energy.md)、[Fukuhara 型](fukuhara-type-energy.md)、[最適化](manifold-optimization.md)、[PH 指標](persistence-metrics.md) を参照。
+[日本語](ja/architecture.md) · [Documentation](README.md)
 
-## データの流れ
+Follow a polygon from the C++ solver through Python analysis to the viewer. See the [module guide](module-guide.md) for individual files and the definitions of [Scholtes’ energy](scholtes-mobius-energy.md), [Fukuhara-type energy](fukuhara-type-energy.md), [optimization](manifold-optimization.md) and [PH metrics](persistence-metrics.md) for the mathematics.
 
-![入力から表示までのデータフロー](assets/data-flow.svg)
+## Data flow
 
-図の正本は [TikZ ソース](figures/data-flow.tex) である。GitHub は TikZ を直接表示しないため、コンパイル済み SVG を掲載している。
+![From input geometry to plots](assets/data-flow.svg)
 
-1. C++ が入力を閉多角形に変換し、比較用の可逆線形変形または全長 1 の等辺閉多角形上のエネルギー降下を計算する。
-2. Python が C++ と独立に離隔距離を再計算し、保存値を照合する。
-3. 各保存フレームの頂点、または C++ で等弧長再標本化した点群を HomCloud へ渡し、1 次 PH を求める。
-4. 座標、生成消滅対、指標、入力元を CSV と JSON へ保存する。
-5. 静的レポートと Web ダッシュボードは保存済みファイルだけを読む。
+GitHub displays the SVG compiled from the [TikZ source](figures/data-flow.tex).
 
-multi-start 実験は新しい数値公式を Python に追加せず、C++ の可逆変形で初期値を生成し、既存のエネルギー降下処理を初期値ごとに再利用する。Python は一連の実行管理、終端値の集計、PH 図間距離、静的レポートを担当する。
+1. C++ constructs a closed polygon. It applies an invertible linear map for comparison or runs energy descent on unit-length equilateral polygons.
+2. Python recomputes clearance independently and compares it with the saved C++ values.
+3. HomCloud computes degree-one persistence for each frame using vertices or points resampled by arclength in C++.
+4. CSV and JSON store coordinates, birth–death pairs, metrics and input sources.
+5. The report and dashboard read the saved files.
 
-頂点数・最適化法の比較も同じ実行器を再利用する。Python は条件の直積と集計を担当し、等弧長再標本化と剛体運動を除く形状間距離は C++ が計算する。
+For multistart experiments C++ generates invertible deformations. Python runs the existing descent procedure for each start, aggregates endpoints, measures diagram distances and generates a static report.
 
-計算と表示を分けることで、重い PH 計算をやり直さずに図を変更でき、C++ 出力と Python 出力を別々に点検できる。
+Resolution and optimizer comparisons use the same runner. Python enumerates combinations and collects statistics. C++ samples by arclength and computes shape distance after alignment.
 
-## ディレクトリ境界
+This separation lets readers change the plots without rerunning PH and inspect C++ and Python results independently.
 
-| パス | 責務 | 境界 |
+## Directories
+
+| Path | Role | Scope |
 | --- | --- | --- |
-| `numerics/cli/` | C++ コマンドの引数解釈と入出力 | 数値公式と検査コードを持たない |
-| `numerics/knot_energy_flow/` | 多角形、解析的変形、エネルギー、制約、最適化、型保存 | CLI 表記と PH に依存しない |
-| `numerics/checks/` | 解析勾配、不変条件、入力変換の独立検査 | 利用者向け機能を提供しない |
-| `analysis/` | C++ 実行、HomCloud、指標、表、静的成果物 | 独自の最適化を実装しない |
-| `dashboard/` | 保存済み結果の読込と対話表示 | 数値計算と PH を再実行しない |
-| `scripts/` | 環境構築、整形、回帰検査、文書図の生成 | 研究対象の計算ロジックを持たない |
+| `numerics/cli/` | Parse native arguments and handle I/O | Keeps numerical formulas and test code out of the CLI |
+| `numerics/knot_energy_flow/` | Polygons, analytic maps, energies, constraints, optimizers and crossing guards | Independent of CLI syntax and PH |
+| `numerics/checks/` | Independent checks of gradients, invariants and inputs | Test programs only |
+| `analysis/` | Run C++, compute PH with HomCloud, summarize and plot | Delegates optimization to C++ |
+| `dashboard/` | Read and display saved runs | Never reruns the solver or PH |
+| `scripts/` | Set up, format, test and render documentation figures | No research algorithms |
 
-## C++ と Python の境界
+## C++ and Python
 
-C++ は、反復回数の多い数値幾何、エネルギー、勾配、制約付き最適化を担当する。Python は、既存ライブラリを利用する PH 計算、表形式の集計、画像と動画の生成を担当する。
+C++ handles repeated geometric calculations, energy, gradients and constrained optimization. Python uses existing PH libraries, assembles tables and renders images and video.
 
-両者の受け渡しは CLI、CSV、JSON に限定する。現在は一台の計算機で完結するバッチ処理であり、数値計算の実行経路には REST API を挟まない。表示用 FastAPI は保存済み結果の読込だけを担当する。Python から C++ の細粒度な呼び出しが必要になった場合に限り、pybind11 などを検討する。
+The two communicate through commands, CSV and JSON. Computation is a local batch job. FastAPI only serves saved results to the viewer. Bindings such as pybind11 would be worth considering if Python needed finer-grained access to C++.
 
-## 数値計算の分離
+## Numerical components
 
-C++ 側では、次の変更理由を分ける。
+Each part of the C++ library changes for a different reason.
 
-| 境界 | 変更例 | 現在の実装 |
+| Component | Example change | Implementation |
 | --- | --- | --- |
-| 目的関数 | Scholtes と Fukuhara 型を切り替える | `DifferentiableEnergy` |
-| 制約集合 | 接空間射影やレトラクションを変更 | `EquilateralPolygonManifold` |
-| 更新則 | 探索方向、履歴、確率的状態、受理条件を変更 | `PolygonOptimizer` と 3 個の具体実装 |
-| 形状比較 | 弧長対応や剛体運動の除去を変更 | `shape_distance` |
-| 型保存の監視 | 離隔距離の安全条件を変更 | `TopologyGuard` |
-| 実験制御 | 保存間隔や反復回数を変更 | `EnergyFlowExperiment` |
+| Objective | Choose Scholtes or Fukuhara-type energy | `DifferentiableEnergy` |
+| Constraints | Change projection or retraction | `EquilateralPolygonManifold` |
+| Step rule | Change direction, history, stochastic state or acceptance | `PolygonOptimizer` and three concrete methods |
+| Shape comparison | Change arclength matching or rigid alignment | `shape_distance` |
+| Crossing monitor | Change clearance tests | `TopologyGuard` |
+| Experiment | Change save intervals or budgets | `EnergyFlowExperiment` |
 
-エネルギーは多角形を内部状態として持たず、評価対象を引数で受け取る。最適化器は、エネルギー、多様体、型保存検査を参照し、安全条件を通った候補だけを受理する。目的関数と型保存には複数実装または独立した安全境界があるため抽象インターフェースを置く。最適化には最急降下、非線形共役勾配、焼きなましの 3 実装があり、実験の lifecycle から選択分岐を分離するため `PolygonOptimizer` を置く。探索方向と状態が異なる具体実装は別モジュールにし、レトラクションと候補の安全検査だけを共通基底へ集約する。制約処理は一つなので、`EquilateralPolygonManifold` に不要な抽象層を追加しない。
+Objectives receive a polygon as an argument. Optimizers reference the objective, manifold and crossing guard and can accept only candidates that pass the geometric checks. Interfaces separate alternative energies and isolate the safety check. `PolygonOptimizer` keeps method selection outside the experiment loop. Steepest descent, nonlinear conjugate gradients and annealing each maintain their own state and direction logic. The common base handles retraction and safety checks. A single `EquilateralPolygonManifold` implements the constraints directly.
 
-## 入力の一般性
+## Inputs
 
-最適化器が受け取るのは `ClosedPolygon` であり、三葉結び目などの名前には依存しない。初期多角形は、組み込み格子結び目、grid diagram、組み込み媒介曲線、一般のトーラス結び目、巡回順の外部頂点列から作れる。どの入力も同じ正規化、等辺化、最適化、型保存の監視、PH 計算を通る。格子結び目と grid diagram 由来の多角形はすでに等辺閉路なので、等辺化は条件確認だけで終わる。
+The optimizer receives a `ClosedPolygon`, independent of its name. Lattice knots, grids, parametric curves, general torus knots and ordered external vertices all go through normalization, equalization, optimization, monitoring and PH. Lattice and grid inputs already satisfy closure and equal edge lengths, so equalization only checks the conditions.
 
-組み込み名は便利な入力プリセットであり、結び目型の認証結果ではない。格子入力の辺細分は折れ線の像を変えず、点群密度だけを変える。外部入力では頂点順序を推定せず、与えられた巡回順をそのまま使う。
+Preset names do not certify knot type. Lattice subdivision increases point density without changing the polygonal image. External vertices retain the supplied cyclic order.
 
-## 表示層
+## Presentation
 
-静的レポートは GitHub 上で結果を読むための入口である。比較図と文書の統括は `generate_repository_report.py`、一試行の形状・PH・エネルギー履歴を同期する動画描画は `energy_flow_animation.py` が担当する。Web ダッシュボードは保存フレームを細かく選ぶローカル画面で、`127.0.0.1` だけで待ち受ける。いずれもエネルギーや PH を再計算しない。
+`generate_repository_report.py` builds comparison plots and both reports for GitHub. `energy_flow_animation.py` synchronizes shape, PH and energy for one run. The local dashboard binds to `127.0.0.1` and lets readers select individual frames. Both views reuse saved data without recomputing energy or PH.
 
-表示層が読むデータセットは `results.json` に列挙された範囲に限る。別ディレクトリを自動探索しないため、意図しないローカルファイルを表示対象へ含めない。
+The viewer reads only runs listed in `results.json`. It never scans neighboring directories for local files.
 
-## 検査の境界
+## Verification
 
-- エネルギー勾配は有限差分方向微分と照合する。
-- 線分距離は退化候補を C++ の専用検査で試し、Python の候補列挙と条件の悪い辺対の厳密有理数計算で再照合する。
-- 接空間射影は直交条件と閉路条件で調べる。
-- レトラクションは辺長誤差、閉路誤差、原点での一次条件で調べる。
-- 型保存の監視は、非隣接辺間距離と補間下界で調べる。
-- C++ と Python が独立に求めた離隔距離を照合する。
-- PH は既知の小点群で半径規約を確認する。
-- 指標は空図、同一図、既知の生成消滅対で確認する。
-- Multi-start は初期値生成、各試行の単調減少と正の離隔距離、終端集計、レポート生成を小規模例で接続検査する。
-- 依存関係は pip-audit、Python は Bandit、C++ は ASan/UBSan で別々に検査する。
+- Compare gradients with directional finite differences.
+- Test degenerate segments in C++. Recheck distances in Python by candidate enumeration and exact rational arithmetic for ill-conditioned pairs.
+- Check tangent orthogonality and linearized closure.
+- Test length error, closure residual and the first-order retraction condition at zero.
+- Monitor nonadjacent edge distances and bounds along interpolations.
+- Compare independent C++ and Python clearance calculations.
+- Check the PH radius convention on small known clouds.
+- Test metrics with empty, identical and known diagrams.
+- Exercise multistart generation, monotone descent, positive clearance, endpoint summaries and report generation on a small example.
+- Use pip-audit for dependencies, Bandit for Python and ASan/UBSan for C++.
 
-一つの総合テストだけに依存せず、責務ごとの検査と、C++ から表示までの接続検査を組み合わせる。
+Combine focused checks with integration tests from native computation through display.

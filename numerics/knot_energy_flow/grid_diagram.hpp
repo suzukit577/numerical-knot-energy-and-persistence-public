@@ -1,7 +1,7 @@
 #pragma once
 
-// 平面の grid notation を、単純立方格子上の閉多角形へ変換する
-// 結び目表の有限データだけを保持し、最適化や結び目型の判定は担当しない
+// Convert planar grid notation to a closed polygon on the simple cubic lattice.
+// Keep just the finite table entries here. Optimization and knot identification are separate.
 
 #include "closed_polygon.hpp"
 
@@ -18,7 +18,7 @@ namespace phk::flow
       public:
         static std::optional<GridDiagram> from_name(std::string_view name);
 
-        // 行・列の条件と単一閉路を検査し、壊れた notation なら失敗する
+        // Reject invalid rows, columns and diagrams that do not form a single cycle.
         std::optional<ClosedPolygon> polygon() const;
 
       private:
@@ -30,4 +30,4 @@ namespace phk::flow
         std::vector<GridPoint> points_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

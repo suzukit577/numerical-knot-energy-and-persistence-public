@@ -1,5 +1,5 @@
-// Scholtes の式 (2) を等辺多角形へ特化して評価する
-// 固定等辺制約上の勾配は Fukuhara 型指数 2 との恒等式から得る
+// Evaluate Scholtes’ equation (2) on equilateral polygons.
+// Use the identity with the exponent-two Fukuhara-type energy for the constrained gradient.
 
 #include "scholtes_mobius_energy.hpp"
 
@@ -31,7 +31,7 @@ namespace phk::flow
                 const std::size_t separation = j - i;
                 const std::size_t short_arc = std::min(separation, polygon.size() - separation);
                 const double intrinsic_index = static_cast<double>(short_arc);
-                // 原論文の順序付き二重和を、順序なし頂点対の和として 2 倍して評価する
+                // Double the unordered sum to recover the ordered double sum in the paper.
                 result +=
                     2.0 * edge_squared / chord_squared - 2.0 / (intrinsic_index * intrinsic_index);
             }
@@ -42,8 +42,8 @@ namespace phk::flow
     bool ScholtesMobiusEnergy::ambient_edge_gradient(const ClosedPolygon &polygon,
                                                      EdgeVector &gradient) const
     {
-        // 固定等辺制約上では E_disc = 4 h^2 E_{N,2} - C_N となり、C_N は
-        // 配置に依存しないため、同じ周囲勾配を正の定数倍して再利用できる
+        // At fixed edge length E_disc = 4 h^2 E_{N,2} - C_N. Since C_N is independent
+        // of shape, a positive multiple of the same ambient gradient suffices.
         const FukuharaEnergy quadratic_part(2.0);
         if (!quadratic_part.ambient_edge_gradient(polygon, gradient))
         {
@@ -57,4 +57,4 @@ namespace phk::flow
         return true;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

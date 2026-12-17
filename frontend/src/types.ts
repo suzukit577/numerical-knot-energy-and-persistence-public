@@ -1,4 +1,4 @@
-// Python の ViewResponse に対応する、HTTP 表示モデルの契約
+// Match the Python ViewResponse contract.
 import type { Data, Frame, Layout } from "plotly.js";
 export type Figure = {
   data: Data[];
@@ -37,7 +37,7 @@ export type Catalog = {
   views: { id: string; title: string; available: boolean }[];
 };
 
-/** 小さい非零値を表示上のゼロへ丸めず、JSON の欠損と区別する */
+/** Keep tiny nonzero values distinct from zero and missing JSON entries. */
 export function cellText(value: unknown): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "number")

@@ -1,5 +1,5 @@
-// 標準入力の閉多角形を、折れ線上の等弧長点群として標準出力へ書き出す
-// PH の標本数依存を分離するため、接続関係を使う点生成だけを C++ 側で担当する
+// Read a closed polygon from stdin and write equal-arclength samples to stdout.
+// Use connectivity only to sample points, isolating the effect of sample count on PH.
 
 #include "knot_energy_flow/build_info.hpp"
 #include "knot_energy_flow/polygon_io.hpp"

@@ -1,7 +1,7 @@
-"""C++ 実行ファイルとソースツリーの再現条件を収集する
+"""Record the C++ build environment and source tree state.
 
-数値結果の生成と provenance の記録を分け、各実験実行器で
-Git や platform の呼び出しを重複させない
+Collect provenance separately from simulation so runners can share the same
+Git and platform queries.
 """
 
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 def _capture(command: list[str], cwd: Path) -> str:
-    """外部コマンドの標準出力を、末尾改行を除いて返す"""
+    """Return command output without the trailing newline."""
     return subprocess.run(
         command,
         cwd=cwd,
@@ -22,10 +22,10 @@ def _capture(command: list[str], cwd: Path) -> str:
 
 
 def collect_native_provenance(project_root: Path, binaries: tuple[Path, ...]) -> dict:
-    """Git、OS、各 C++ 実行ファイルのビルド情報を返す"""
+    """Collect Git state, OS details and build information for each native binary."""
     binary_info = {}
     for binary in binaries:
-        # CLI 自身が埋め込み値を返すため、Python 実行環境から推定しない
+        # Ask each CLI for its embedded values rather than guessing from the Python environment.
         binary_info[binary.name] = json.loads(_capture([str(binary), "--build-info"], project_root))
     revision = _capture(["git", "rev-parse", "HEAD"], project_root)
     tracked_status = _capture(

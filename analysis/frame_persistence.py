@@ -1,6 +1,6 @@
-"""一つの保存フレームと HomCloud 計算プロセスの境界を定義する
+"""Connect one saved frame to a separate HomCloud process.
 
-実験設定や時系列の集計は扱わず、点群の固定、PH 計算、有限対の読込だけを担当する
+Fix the point cloud, compute PH and read finite pairs. Callers configure runs and aggregate time series.
 """
 
 import subprocess
@@ -14,7 +14,7 @@ from result_tables import read_pairs
 
 @dataclass(frozen=True)
 class FramePersistence:
-    """1 フレーム分の有限 1 次対と寿命をまとめて持つ"""
+    """Store finite degree-one pairs and lifetimes for one frame."""
 
     pairs: np.ndarray
 
@@ -26,14 +26,14 @@ class FramePersistence:
 
 
 class FramePersistenceComputer:
-    """点群を保存し、独立プロセスの HomCloud で PH を計算する"""
+    """Save the point cloud and compute PH in a separate HomCloud process."""
 
     def __init__(self, executable: Path) -> None:
         self.executable = executable
 
     def compute(self, points: np.ndarray, points_path: Path, output_dir: Path) -> FramePersistence:
-        # サブプロセスへ渡す十進表現の点群をそのまま保存し、メモリ上の NumPy 配列に
-        # 依存せず各 PH フレームを再現できるようにする
+        # Keep the exact decimal input passed to the subprocess so each frame can be
+        # reproduced without the original in-memory NumPy array.
         np.savetxt(points_path, points, fmt="%.17g")
         completed = subprocess.run(
             [sys.executable, str(self.executable), str(points_path), str(output_dir)],
@@ -42,7 +42,7 @@ class FramePersistenceComputer:
             capture_output=True,
         )
         if completed.returncode != 0:
-            # PH 側の退化や依存関係エラーを、単なる終了コードにせず実験ログへ返す
+            # Include PH degeneracy and dependency errors in the log alongside the exit code.
             detail = completed.stderr.strip() or completed.stdout.strip() or "no subprocess output"
             raise ValueError(f"persistence computation failed: {detail}")
         return FramePersistence(read_pairs(output_dir / "pairs.csv"))

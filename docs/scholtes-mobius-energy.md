@@ -1,10 +1,12 @@
-# Scholtes の離散 Möbius エネルギー
+# Scholtes’ discrete Möbius energy
 
-コード中の `scholtes` が計算する目的関数を定義し、実装した式と文献上の結果の範囲を示す。比較用の目的関数は [Fukuhara 型エネルギー](fukuhara-type-energy.md)、制約と更新則は [閉等辺多角形上の最適化](manifold-optimization.md) を参照。
+[日本語](ja/scholtes-mobius-energy.md) · [Documentation](README.md)
 
-## 定義
+The `scholtes` option evaluates the discrete energy below. See [Fukuhara-type energy](fukuhara-type-energy.md) for the comparison objective and [optimization](manifold-optimization.md) for constraints and update rules.
 
-$N$ 頂点の等辺閉多角形を $p=(v_0, \ldots, v_{N-1})$, 共通辺長を $h$ とする。Scholtes [1, 式 (2)] の離散 Möbius エネルギーは
+## Definition
+
+Let $p=(v_0, \ldots, v_{N-1})$ be a closed equilateral polygon with $N$ vertices and edge length $h$. Scholtes [1, equation (2)] defines its discrete Möbius energy by
 
 ```math
 E_{\mathrm{disc}}(p)
@@ -15,23 +17,23 @@ E_{\mathrm{disc}}(p)
 \right)h^2,
 ```
 
-である。ここで、多角形に沿う短い方の距離は
+Here the shorter distance along the polygon is
 
 ```math
 d_p(v_i,v_j)=h\min\{|i-j|,N-|i-j|\}
 ```
 
-とする。実装では各順序なし頂点対を一度だけ走査し、順序付き二重和と一致するよう各項を 2 倍する。
+The implementation visits each unordered pair once and doubles its contribution to recover the ordered double sum.
 
-## Fukuhara 型との関係
+## Relation to the Fukuhara-type energy
 
-本実装の指数 2 の Fukuhara 型エネルギーを
+Write the exponent-two Fukuhara-type energy as
 
 ```math
 E_{N,2}(p)=\frac12\sum_{i\lt j}\frac{1}{\lVert v_i-v_j\rVert^2}
 ```
 
-と書くと、固定した $N$ と $h$ に対して
+For fixed $N$ and $h$ we have
 
 ```math
 E_{\mathrm{disc}}(p)=4h^2E_{N,2}(p)-C_N,
@@ -40,11 +42,11 @@ C_N=2\sum_{i\lt j}
 \frac{1}{\min\{|i-j|,N-|i-j|\}^2}
 ```
 
-が成り立つ。したがって、同じ閉等辺多角形上では両者の勾配方向は正の定数倍を除いて一致する。ただし、記録するエネルギー値と時間尺度は異なる。コードはこの恒等式で勾配を計算し、値の式は Python 側でも独立に照合する。
+The gradients on the same equilateral manifold therefore differ by a positive factor. The reported energies and time scales still differ. The solver uses this identity to compute gradients. Python independently evaluates the energy formula.
 
-## 実行
+## Running the model
 
-Scholtes モデルは指数 2 に固定している。
+Scholtes’ energy fixes the exponent at 2.
 
 ```sh
 make knot-energy-flow \
@@ -52,14 +54,14 @@ make knot-energy-flow \
   ENERGY_FLOW_EXPONENT=2
 ```
 
-Python の入口でも `--energy scholtes --exponent 2` を指定できる。引数を省略した場合も Scholtes モデルを使う。
+In the Python CLI, `--energy scholtes --exponent 2` selects the default explicitly.
 
-## 文献上の結果と本実装の保証
+## Theory and numerical scope
 
-Scholtes [1] は、この離散エネルギーの滑らかな Möbius エネルギーへの $\Gamma$ 収束と、等辺 $N$ 角形全体での一意な大域最小元が正 $N$ 角形であることを示した。
+Scholtes [1] proved $\Gamma$-convergence to the smooth Möbius energy and showed that the regular $N$-gon is the unique global minimizer among equilateral $N$-gons.
 
-本実装の有限回の射影勾配法について、大域最小元や局所最小元への収束は主張しない。結び目型について保証するのも原論文の極限結果ではなく、各受理ステップで調べる非隣接辺の離隔下界である。
+A finite projected gradient run here need not converge to a global or local minimum. The code monitors knot type using a clearance bound for nonadjacent edges at each accepted step. The limiting theorem does not certify those steps.
 
-## 参考文献
+## References
 
 1. Sebastian Scholtes, “Discrete Möbius Energy,” *Journal of Knot Theory and Its Ramifications* 23 (2014), 1450045. [DOI](https://doi.org/10.1142/S021821651450045X), [arXiv](https://arxiv.org/abs/1311.3056).

@@ -1,7 +1,7 @@
-"""C++ と異なる候補列挙で折れ線の離隔距離を再計算する
+"""Recompute polygon clearance using a different candidate enumeration from C++.
 
-通常は NumPy による境界・内部候補の列挙を使い、条件の悪い辺対だけを
-``Fraction`` で再確認することで、C++ の閾値や分岐を共有しない
+Use NumPy for boundary and interior candidates. Recheck ill-conditioned pairs with
+``Fraction`` to avoid sharing the native thresholds and branches.
 """
 
 from dataclasses import dataclass
@@ -15,7 +15,7 @@ FractionVector = tuple[Fraction, Fraction, Fraction]
 
 @dataclass(frozen=True)
 class ClearanceWitness:
-    """最小離隔と、その値を与える巡回辺ラベルを保持する"""
+    """Store minimum clearance and the cyclic indices of a pair attaining it."""
 
     distance: float
     first_edge: int
@@ -39,7 +39,7 @@ def _point_segment_squared_distance(
 def _floating_segment_squared_distance(
     a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray
 ) -> tuple[float, float]:
-    """候補列挙による距離二乗と Gram 行列式の相対値を返す"""
+    """Return squared distance from candidate enumeration and the relative Gram determinant."""
     u = b - a
     v = d - c
     w = a - c
@@ -112,7 +112,7 @@ def _fraction_point_segment_squared_distance(
 def _exact_segment_squared_distance(
     a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray
 ) -> Fraction:
-    """入力 double を表す有理数上で制約付き二次問題を厳密に解く"""
+    """Solve the constrained quadratic exactly over the rationals representing the input doubles."""
     af, bf, cf, df = map(_fraction_vector, (a, b, c, d))
     u = _subtract(bf, af)
     v = _subtract(df, cf)
@@ -137,16 +137,16 @@ def _exact_segment_squared_distance(
 
 
 def segment_distance(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) -> float:
-    """閉線分 ``ab`` と ``cd`` のユークリッド距離を返す"""
+    """Return the Euclidean distance between closed segments ``ab`` and ``cd``."""
     squared_distance, relative_determinant = _floating_segment_squared_distance(a, b, c, d)
-    # 条件の悪い系だけを有理数で再確認し、通常フレームの O(N^2) 検査を重くしない
+    # Reserve rational arithmetic for ill-conditioned pairs to limit the cost of O(N²) checks.
     if relative_determinant <= 1e-10:
         squared_distance = float(_exact_segment_squared_distance(a, b, c, d))
     return sqrt(max(0.0, squared_distance))
 
 
 def clearance_witness(points: np.ndarray, minimum_index_separation: int = 2) -> ClearanceWitness:
-    """指定した巡回添字距離以上の辺対から最小離隔を返す"""
+    """Find the minimum clearance over pairs meeting the cyclic index gap."""
     count = len(points)
     witness = ClearanceWitness(float("inf"), 0, 0, 0)
     for first in range(count):
@@ -167,5 +167,5 @@ def clearance_witness(points: np.ndarray, minimum_index_separation: int = 2) -> 
 
 
 def minimum_nonadjacent_edge_distance(points: np.ndarray) -> float:
-    """頂点を共有する辺対を除外し、折れ線の自己離隔距離を測る"""
+    """Exclude edges sharing a vertex when measuring self-clearance."""
     return clearance_witness(points).distance

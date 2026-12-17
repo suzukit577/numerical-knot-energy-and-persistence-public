@@ -2,7 +2,7 @@ minimum_pre_commit_version: "4.6.2"
 fail_fast: false
 
 repos:
-  # Ruffは保守対象のPythonを整形し、生成物と参照専用ディレクトリはパスで除外する。
+  # Restrict Ruff to maintained Python sources.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.8
     hooks:
@@ -12,14 +12,14 @@ repos:
       - id: ruff-format
         files: ^(analysis|dashboard|scripts)/.*\.py$
 
-  # 版を固定したclang-format wheelを使い、システムのLLVMへ依存しない。
+  # Use the pinned clang-format wheel independently of the system LLVM.
   - repo: https://github.com/pre-commit/mirrors-clang-format
     rev: v22.1.8
     hooks:
       - id: clang-format
         files: ^numerics/.*\.(cpp|hpp|h)$
 
-  # 上流のビルド済みshfmtを使い、-ciでPOSIX case本文のインデントをそろえる。
+  # Use upstream shfmt with -ci for POSIX case indentation.
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.13.1-1
     hooks:

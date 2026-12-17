@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
 
-# 検査だけを行うため、リポジトリへの書き込み権限を与えない。
+# Read-only checks do not require repository write access.
 permissions:
   contents: read
 
@@ -29,7 +29,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      # ローカルと同じ入口を使い、formatterと数値計算の差を作らない。
+      # Run the same formatting and numerical checks locally and in CI.
       - name: Check formatting and source structure
         run: make format-check
 
@@ -39,7 +39,7 @@ jobs:
       - name: Test the bundled dashboard example
         run: make check-dashboard
 
-      # README と静的レポートが同梱データから再生成できることも公開前に固定する。
+      # Check that the bundled data reproduce both README summaries and reports.
       - name: Check generated repository report
         run: make check-report
 
@@ -54,6 +54,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # libc++ と Apple Clang で数値コアをビルドし、Linux だけの成功を避ける。
+      # Build and test with Apple Clang and libc++ as well as on Linux.
       - name: Build and test the native core
         run: make check-native

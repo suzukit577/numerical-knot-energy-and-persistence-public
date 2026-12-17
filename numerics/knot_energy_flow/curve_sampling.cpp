@@ -1,5 +1,5 @@
-// 媒介曲線から閉多角形を作る二つの標本化規約を実装する
-// エネルギー変形では弧長をそろえ、解析的変形では元の媒介変数を保つ
+// Sample parametric curves as closed polygons under two conventions.
+// Descent uses arclength spacing. Analytic deformations preserve the original parameter.
 
 #include "curve_sampling.hpp"
 
@@ -13,8 +13,8 @@ namespace phk::flow
 
     ClosedPolygon sample_unit_length_curve_by_arclength(const KnotCurve &curve, std::size_t count)
     {
-        // 密な標本化後に累積長の逆写像を使い、媒介表示の微分を求めずに
-        // 弧長がほぼ一様な標本を得る
+        // Invert the cumulative length of a dense sample to approximate uniform arclength
+        // without differentiating the parametrization.
         const std::size_t dense_count = std::max<std::size_t>(20'000, 100 * count);
         std::vector<Vec3> dense(dense_count + 1, Vec3::Zero());
         std::vector<double> cumulative(dense_count + 1);
@@ -53,7 +53,7 @@ namespace phk::flow
             length += (vertices[(i + 1) % count] - vertices[i]).norm();
         }
         const Vec3 origin = vertices.front();
-        // 先頭のラベル付き頂点を原点に固定し、従来の初期値と数値規約を保つ
+        // Anchor the first labeled vertex at the origin to reproduce earlier initial conditions.
         for (Vec3 &vertex : vertices)
         {
             vertex = (vertex - origin) * (1.0 / length);
@@ -73,4 +73,4 @@ namespace phk::flow
         return ClosedPolygon(std::move(vertices));
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

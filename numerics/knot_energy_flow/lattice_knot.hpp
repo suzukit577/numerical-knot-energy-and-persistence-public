@@ -1,7 +1,7 @@
 #pragma once
 
-// 修士論文の数値実験で用いた単純立方格子結び目を、検証済みの初期多角形として提供する
-// 滑らかな媒介曲線の標本化は curve_sampling が担当し、ここでは格子頂点列だけを扱う
+// Provide checked cubic lattice polygons from the master's thesis experiments.
+// This module stores lattice vertices. curve_sampling samples smooth curves.
 
 #include "closed_polygon.hpp"
 
@@ -25,4 +25,4 @@ namespace phk::flow
         std::vector<Vec3> vertices_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

@@ -1,5 +1,5 @@
-// 弧長標本化と Kabsch 法により、閉曲線のラベルに依存しない RMS 距離を計算する
-// 鏡映は許さず、空間の向きを保つ回転だけを剛体運動として除く
+// Use arclength samples and Kabsch alignment to compute RMS distance independently of labels.
+// Allow proper rotations only. Reflections could identify mirror images.
 
 #include "shape_distance.hpp"
 
@@ -59,7 +59,7 @@ namespace phk::flow
             }
             return std::sqrt(squared_distance / static_cast<double>(first.size()));
         }
-    } // 名前空間
+    } // namespace
 
     std::optional<ShapeDistanceResult> procrustes_shape_distance(const ClosedPolygon &first,
                                                                  const ClosedPolygon &second,
@@ -95,4 +95,4 @@ namespace phk::flow
         return std::isfinite(best.rms_distance) ? std::optional(best) : std::nullopt;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

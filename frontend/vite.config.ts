@@ -1,4 +1,4 @@
-// 開発サーバーも loopback に限定し、本番は FastAPI から同一 origin で配信する
+// Bind the development server to loopback. FastAPI serves the built UI from the API origin.
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({

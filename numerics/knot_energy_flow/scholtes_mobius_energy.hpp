@@ -1,7 +1,7 @@
 #pragma once
 
-// Scholtes の等辺多角形に対する離散 Möbius エネルギー
-// 制約射影と更新則は持たず、値と辺座標の周囲勾配だけを提供する
+// Evaluate Scholtes’ discrete Möbius energy on equilateral polygons.
+// Return the value and ambient edge gradient. Projection and updates are separate.
 
 #include "differentiable_energy.hpp"
 
@@ -13,7 +13,7 @@ namespace phk::flow
     class ScholtesMobiusEnergy final : public DifferentiableEnergy
     {
       public:
-        // 共通辺長 h を固定し、正則化項の内在距離も h から定める
+        // Fix the common length h and derive intrinsic regularization distances from it.
         explicit ScholtesMobiusEnergy(double edge_length);
 
         double value(const ClosedPolygon &polygon) const override;
@@ -24,4 +24,4 @@ namespace phk::flow
         double edge_length_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

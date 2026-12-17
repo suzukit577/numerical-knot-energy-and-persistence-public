@@ -1,7 +1,7 @@
 #pragma once
 
-// 閉多角形を弧長で対応付け、剛体運動と始点・向きを除いた形状間距離を定義する
-// PH や最適化には依存せず、異なる頂点数の終端形状を比較する数値幾何を担当する
+// Match polygons by arclength modulo rigid motion, starting point and traversal direction.
+// Compare final shapes across vertex counts independently of PH and optimization.
 
 #include "closed_polygon.hpp"
 
@@ -22,4 +22,4 @@ namespace phk::flow
                                                                  const ClosedPolygon &second,
                                                                  std::size_t sample_count);
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

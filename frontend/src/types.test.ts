@@ -1,7 +1,7 @@
-// 小さい PH 値と欠損の表示が区別されることを検査する
+// Distinguish small persistence values from missing entries.
 import { expect, test } from "vitest";
 import { cellText } from "./types";
-test("短寿命点を表示上のゼロへ丸めない", () => {
+test("Preserves nonzero values for short-lived features", () => {
   expect(Number(cellText(1e-12))).toBe(1e-12);
   expect(cellText(0)).toBe("0");
   expect(cellText(null)).toBe("—");

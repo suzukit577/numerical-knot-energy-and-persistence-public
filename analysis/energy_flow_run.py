@@ -1,6 +1,6 @@
-"""初期形状 1 件について、C++ 変形、幾何照合、フレーム別 PH、保存を接続する
+"""Run C++ deformation, check geometry, compute PH and save one initial shape's results.
 
-複数入力の選択や共通メタデータは上位の実行器に任せ、実験ディレクトリ一つを責務にする
+The caller selects inputs and manages shared metadata. Each run owns one directory.
 """
 
 import subprocess
@@ -18,7 +18,7 @@ from result_tables import write_pair_rows, write_rows
 
 
 class KnotEnergyFlowRun:
-    """名前付き初期形状 1 件の計算、数値照合、保存をまとめて行う"""
+    """Compute, cross-check and store one named initial shape."""
 
     def __init__(
         self,
@@ -36,14 +36,14 @@ class KnotEnergyFlowRun:
 
     def run(self) -> dict:
         experiment_dir = self.config.resolved_output_dir / self.shape.label
-        # 同名の実験を混在させないため、既存ディレクトリの再利用は許さない
+        # Require a fresh directory so runs with the same name cannot mix.
         experiment_dir.mkdir()
         native_arguments, input_metadata = self.shape.native_arguments(
             experiment_dir, self.config.point_count
         )
         trajectory_path = experiment_dir / "trajectory.csv"
         with trajectory_path.open("w", encoding="utf-8") as output:
-            # 全 suffix を明示し、C++ 側の既定値変更で過去実験の意味が変わらないようにする
+            # Supply every optional argument so changes to native defaults cannot alter saved experiments.
             subprocess.run(
                 [
                     str(self.generator),
@@ -82,23 +82,23 @@ class KnotEnergyFlowRun:
                 stdout=output,
             )
         trajectory = np.genfromtxt(trajectory_path, delimiter=",", names=True)
-        # C++ 出力を唯一の時系列として使い、Python 側で時刻や頂点順を再生成しない
+        # Take times and vertex order directly from the C++ trajectory.
         summary_rows: list[dict] = []
         pair_rows: list[dict] = []
         frames_dir = experiment_dir / "frames"
         frames_dir.mkdir()
         persistence_series = PersistenceSeriesAnalyzer(self.persistence, frames_dir)
         frame_ids = np.unique(trajectory["frame"]).astype(int)
-        # 欠番は時系列と PH の対応を壊すため、C++ 出力を解析する前に拒否する
+        # Reject missing frames before pairing the time series with PH results.
         if not np.array_equal(frame_ids, np.arange(len(frame_ids))):
             raise ValueError(f"noncontiguous frames in {self.shape.label}")
         for frame in frame_ids:
             current = trajectory[trajectory["frame"] == frame]
-            # C++ は頂点ごとに同じ frame 番号を複製するため、元の行順を接続順として使う
+            # All vertices in a frame share its number. Row order determines connectivity.
             points = np.column_stack((current["x"], current["y"], current["z"]))
             measured_witness = clearance_witness(points)
             reported_clearance = float(current["min_nonadjacent_edge_distance"][0])
-            # 別実装の一致を要求し、C++側だけの幾何計算誤りを見逃さない
+            # Compare independent implementations to catch errors in the C++ geometry.
             if not np.isclose(
                 measured_witness.distance, reported_clearance, rtol=1e-10, atol=1e-12
             ):
@@ -150,10 +150,10 @@ class KnotEnergyFlowRun:
         return self._result(trajectory, input_metadata, summary_rows)
 
     def _persistence_points(self, points: np.ndarray) -> np.ndarray:
-        """必要な場合だけ C++ で折れ線を等弧長再標本化し、PH の点数を固定する"""
+        """Use C++ arclength resampling only when PH needs a fixed sample count."""
         if self.config.persistence_point_count is None:
             return points
-        # 接続順を使う点生成は C++ に集約し、Python は PH 解析との境界だけを扱う
+        # C++ uses polygon connectivity to generate samples. Python passes them to PH.
         source = StringIO()
         np.savetxt(source, points, fmt="%.17g")
         completed = subprocess.run(
@@ -167,7 +167,7 @@ class KnotEnergyFlowRun:
             detail = completed.stderr.strip() or "no subprocess output"
             raise ValueError(f"persistence resampling failed: {detail}")
         sampled = np.loadtxt(StringIO(completed.stdout), ndmin=2)
-        # subprocess の成功だけでなく shape も検査し、欠損行を PH へ渡さない
+        # Check the returned shape too, since a successful process could still omit rows.
         if sampled.shape != (self.config.persistence_point_count, 3):
             raise ValueError(f"unexpected persistence sample shape: {sampled.shape}")
         return sampled
@@ -180,7 +180,7 @@ class KnotEnergyFlowRun:
         persistence: FramePersistence,
         metrics: PersistenceMetrics,
     ) -> dict:
-        """各頂点行に重複している診断量を、フレームごとの 1 行にまとめる"""
+        """Collapse diagnostics repeated for each vertex to one row per frame."""
         lifetimes = persistence.lifetimes
         return {
             "frame": frame,
@@ -217,14 +217,14 @@ class KnotEnergyFlowRun:
             "guard_checks": int(current["guard_checks"][0]),
             "elapsed_seconds": float(current["elapsed_seconds"][0]),
             **metrics.as_row(),
-            # 探索用の固定閾値であり、位相的な有意性判定ではない
+            # Use a fixed exploratory threshold without assigning topological significance.
             "pairs_over_0_005": int(np.count_nonzero(lifetimes > 0.005)),
         }
 
     def _result(self, trajectory: np.ndarray, input_metadata: dict, rows: list[dict]) -> dict:
-        """results.json に書く点数、入力元、極値を返す"""
+        """Return the point count, input source and extrema for results.json."""
         termination_code = int(rows[-1]["termination_code"])
-        # 受理率の分母は Metropolis 棄却も含む提案総数で、最適化の効率を表す
+        # Use all proposals, including Metropolis rejections, to measure the acceptance rate.
         return {
             "knot": self.shape.label,
             "point_count": int(np.count_nonzero(trajectory["frame"] == 0)),
@@ -252,7 +252,7 @@ class KnotEnergyFlowRun:
             "converged": bool(rows[-1]["converged"]),
             "minimum_clearance": min(row["min_nonadjacent_edge_distance"] for row in rows),
             "minimum_transition_bound": min(
-                # 保存フレーム間の全受理遷移に対する下界を集約する
+                # Aggregate bounds across all accepted transitions between saved frames.
                 row["transition_clearance_lower_bound"]
                 for row in rows
             ),

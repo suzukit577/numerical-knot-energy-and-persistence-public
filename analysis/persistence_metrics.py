@@ -1,6 +1,6 @@
-"""有限 PH 図の要約と基準図からの距離だけを計算する
+"""Summarize finite diagrams and measure their distances from a reference.
 
-PH の生成や CSV 入出力は扱わず、指標の数値規約を一か所へ集約する
+Keep metric conventions here and leave PH generation and CSV handling to the caller.
 """
 
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ from persim import bottleneck, wasserstein
 
 @dataclass(frozen=True)
 class PersistenceMetrics:
-    """一つの有限 PH 図の寿命要約と、基準図からの距離を保持する"""
+    """Store a finite diagram's lifetime statistics and distances from the reference."""
 
     pair_count: int
     maximum: float
@@ -24,19 +24,19 @@ class PersistenceMetrics:
 
     @classmethod
     def compute(cls, pairs: np.ndarray, reference: np.ndarray) -> "PersistenceMetrics":
-        """有限対の寿命と、基準図からの二つの距離を求める"""
+        """Compute lifetime statistics and two distances for the finite pairs."""
         lifetimes = pairs[:, 1] - pairs[:, 0] if len(pairs) else np.empty(0)
         if np.any(lifetimes < 0.0):
             raise ValueError("persistence pairs must satisfy birth <= death")
         total_l1 = float(np.sum(lifetimes))
         if total_l1 > 0.0:
-            # 零寿命対は確率質量を持たない。除外して 0 log 0 の数値的不定形も避ける
+            # Zero lifetimes carry no probability mass. Omit them to avoid evaluating 0 log 0.
             probabilities = lifetimes[lifetimes > 0.0] / total_l1
             entropy = float(-np.sum(probabilities * np.log(probabilities)))
         else:
             entropy = 0.0
         positive_count = int(np.count_nonzero(lifetimes > 0.0))
-        # 1 本だけの図では log(1) = 0 になるため、境界規約として正規化値を 0 とする
+        # For one bar log(1) vanishes. Define normalized entropy as zero in this case.
         normalized_entropy = entropy / np.log(positive_count) if positive_count > 1 else 0.0
         return cls(
             pair_count=len(pairs),
@@ -50,7 +50,7 @@ class PersistenceMetrics:
         )
 
     def as_row(self) -> dict[str, float | int]:
-        """既存列との互換性を保ったCSV列へ変換する"""
+        """Convert to the established CSV columns."""
         return {
             "finite_h1_pairs": self.pair_count,
             "max_persistence": self.maximum,
@@ -64,26 +64,26 @@ class PersistenceMetrics:
 
 
 def _bottleneck(reference: np.ndarray, pairs: np.ndarray) -> float:
-    """空図を含めて Bottleneck 距離を persim の規約で扱う"""
+    """Use persim's bottleneck convention, including for empty diagrams."""
     if np.array_equal(reference, pairs):
         return 0.0
     if len(reference) == 0 and len(pairs) == 0:
         return 0.0
     if len(reference) == 0 or len(pairs) == 0:
         nonempty = pairs if len(pairs) else reference
-        # L-infinity 距離では (birth, death) から対角線までの距離は寿命の半分になる
+        # In the maximum norm the distance to the diagonal is half the lifetime.
         return float(np.max(nonempty[:, 1] - nonempty[:, 0], initial=0.0) / 2.0)
     return float(bottleneck(reference, pairs))
 
 
 def _wasserstein(reference: np.ndarray, pairs: np.ndarray) -> float:
-    """空図を含めて persim の 1-Wasserstein 型対応コストを計算する"""
+    """Compute the persim 1-Wasserstein matching cost, including empty diagrams."""
     if np.array_equal(reference, pairs):
         return 0.0
     if len(reference) == 0 and len(pairs) == 0:
         return 0.0
     if len(reference) == 0 or len(pairs) == 0:
         nonempty = pairs if len(pairs) else reference
-        # persim はユークリッド距離を使うため、対角線コストは寿命 / sqrt(2) になる
+        # With persim's Euclidean ground metric the diagonal cost is lifetime / sqrt(2).
         return float(np.sum(nonempty[:, 1] - nonempty[:, 0]) / np.sqrt(2.0))
     return float(wasserstein(reference, pairs))

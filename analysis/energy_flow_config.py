@@ -1,13 +1,13 @@
-"""エネルギー変形で共有するモデル情報と検証済み設定を定義する
+"""Define model metadata and validated energy flow settings.
 
-PH の実行境界は ``frame_persistence``、入力の解釈は ``initial_shape`` が担当する
+frame_persistence runs PH and initial_shape interprets the input.
 """
 
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 
-# 公開 CLI の正規表記を一か所で持ち、選択肢と C++ 呼び出しを一致させる
+# Keep CLI choices and names passed to C++ in sync.
 ENERGY_MODELS = ("scholtes", "fukuhara")
 OPTIMIZERS = (
     "gradient-descent",
@@ -15,7 +15,7 @@ OPTIMIZERS = (
     "conjugate-gradient",
     "simulated-annealing",
 )
-# key は C++ の OptimizationStatus と CSV に保存される互換値なので変更時は同時更新する
+# These keys match C++ OptimizationStatus and CSV codes. Update them together.
 TERMINATION_REASONS = {
     0: "running",
     1: "gradient_tolerance",
@@ -25,7 +25,7 @@ TERMINATION_REASONS = {
     5: "temperature_floor",
     6: "invalid_direction",
 }
-# 実験結果だけを取り出しても定義の出典を追えるよう、results.json に転記する
+# Include references in results.json so a standalone run retains the model sources.
 ENERGY_REFERENCES = {
     "scholtes": (
         "Sebastian Scholtes, Discrete Möbius Energy (2014), Eq. (2), doi:10.1142/S021821651450045X"
@@ -36,7 +36,7 @@ ENERGY_REFERENCES = {
 
 @dataclass(frozen=True)
 class EnergyFlowConfig:
-    """C++ の変形計算と PH 計算で共有する、検証済みの設定"""
+    """Share validated settings between C++ deformation and PH computation."""
 
     output_dir: Path
     point_count: int
@@ -57,7 +57,7 @@ class EnergyFlowConfig:
     annealing_displacement_fraction: float = 0.02
 
     def __post_init__(self) -> None:
-        # ネイティブ CLI と同じ範囲を課し、不正な実験は出力作成前に失敗させる
+        # Match the native CLI bounds and reject invalid settings before writing output.
         if not 16 <= self.point_count <= 2_000:
             raise ValueError("--points must lie in [16, 2000]")
         if not 2 <= self.frame_count <= 10_000:
@@ -69,7 +69,7 @@ class EnergyFlowConfig:
         if not 0.0 < self.exponent <= 64.0:
             raise ValueError("--exponent must lie in (0, 64]")
         if self.energy_model == "scholtes" and self.exponent != 2.0:
-            # Scholtes の離散 Möbius エネルギーは指数を可変にした族として定義していない
+            # Scholtes’ discrete Möbius energy has a fixed exponent.
             raise ValueError("Scholtes energy requires --exponent 2")
         if not 0.0 < self.gradient_tolerance <= 1.0:
             raise ValueError("--gradient-tolerance must lie in (0, 1]")
@@ -78,7 +78,7 @@ class EnergyFlowConfig:
         if self.persistence_point_count is not None and not (
             16 <= self.persistence_point_count <= 2_000
         ):
-            # 変形の頂点数と PH の標本点数は役割が違うため、独立に検証する
+            # Validate polygon resolution and PH sample count independently.
             raise ValueError("--ph-points must lie in [16, 2000]")
         if self.optimizer not in OPTIMIZERS:
             raise ValueError(f"unknown optimizer: {self.optimizer}")
@@ -89,7 +89,7 @@ class EnergyFlowConfig:
             or not isinstance(self.random_seed, int)
             or not 0 <= self.random_seed <= 2**64 - 1
         ):
-            # bool は int の部分型だが、seed として True/False を受けるのは入力誤りを隠す
+            # Although bool subclasses int, accepting True or False would hide a seed error.
             raise ValueError("--random-seed must lie in [0, 2^64 - 1]")
         if not isfinite(self.initial_temperature) or not 0.0 < self.initial_temperature:
             raise ValueError("--initial-temperature must be finite and positive")
@@ -110,6 +110,6 @@ class EnergyFlowConfig:
 
     @property
     def maximum_iterations(self) -> int:
-        """早期停止しない場合に許す更新試行数の上限を返す"""
-        # accepted step ではなく棄却を含む提案回数の上限を表す
+        """Return the maximum number of trials in the absence of early termination."""
+        # Count all proposals, including rejections.
         return (self.frame_count - 1) * self.steps_per_frame

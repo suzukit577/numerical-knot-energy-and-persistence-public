@@ -1,21 +1,23 @@
-# モジュール責務
+# Module guide
 
-この文書は、コードを読み始める場所と責務の境界を示す。処理全体の流れは [実装アーキテクチャ](architecture.md)、数式は [Scholtes の離散 Möbius エネルギー](scholtes-mobius-energy.md)、[Fukuhara 型](fukuhara-type-energy.md)、[最適化](manifold-optimization.md)、[PH 指標](persistence-metrics.md) を参照。
+[日本語](ja/module-guide.md) · [Documentation](README.md)
 
-## 全体構成
+Use this index to locate the code behind each step of the [workflow](architecture.md). The mathematical references cover [Scholtes’ energy](scholtes-mobius-energy.md), [Fukuhara-type energy](fukuhara-type-energy.md), [optimization](manifold-optimization.md) and [PH metrics](persistence-metrics.md).
 
-主要な手書きコードと、その依存方向を追うための入口を次に示す。`examples/` は再生成可能な結果、`output/` と `.build/` は Git 管理しない生成物である。
+## Source tree
+
+The main source directories are listed below. `examples/` contains reproducible runs. Generated files in `output/` and `.build/` stay outside Git.
 
 ```text
 .
 ├── numerics/
-│   ├── cli/                           # C++ 実行入口と CSV 出力
+│   ├── cli/                           # Native entry points and CSV output
 │   │   ├── knot-energy-flow.cpp
 │   │   ├── knot-deformation.cpp
 │   │   ├── knot-resample-polygon.cpp
 │   │   ├── knot-shape-distance.cpp
 │   │   └── sample-circle.cpp
-│   ├── knot_energy_flow/              # PH に依存しない数値計算ライブラリ
+│   ├── knot_energy_flow/              # Numerical library independent of PH
 │   │   ├── types.hpp
 │   │   ├── build_info.hpp
 │   │   ├── closed_polygon.{hpp,cpp}
@@ -37,11 +39,11 @@
 │   │   ├── simulated_annealing.{hpp,cpp}
 │   │   ├── shape_distance.{hpp,cpp}
 │   │   └── experiment.{hpp,cpp}
-│   └── checks/                         # C++ 数値不変条件の独立検査
+│   └── checks/                        # Independent C++ invariant checks
 │       ├── geometry-check.cpp
 │       ├── knot-energy-check.cpp
 │       └── knot-input-check.cpp
-├── analysis/                           # PH 計算、時系列集計、静的成果物
+├── analysis/                          # PH, time series, tables and reports
 │   ├── compute_pd.py
 │   ├── frame_persistence.py
 │   ├── persistence_metrics.py
@@ -59,105 +61,105 @@
 │   ├── generate_multistart_report.py
 │   ├── energy_flow_animation.py
 │   └── generate_repository_report.py
-├── dashboard/                          # 保存済みデータだけを読むローカル表示
+├── dashboard/                         # Read-only local display API
 │   ├── app.py
 │   ├── data_access.py
 │   ├── common_figures.py
 │   ├── deformation_figures.py
 │   ├── history_figures.py
 │   └── deformation_views.py
-├── frontend/                          # React・TypeScript の画面と Plotly 操作
-├── examples/                           # 再生成可能な小規模計算例
-├── docs/                               # 数式、出典、設計、実行方法
-├── scripts/                            # 環境構築、整形、回帰検査、文書図の生成
-├── Makefile                            # 開発・再現コマンドの入口
-└── pyproject.toml                      # Python 依存関係と tool 設定
+├── frontend/                          # React, TypeScript and Plotly controls
+├── examples/                          # Reproducible small experiments
+├── docs/                              # Formulas, references, design and usage
+├── scripts/                           # Setup, formatters, tests and figures
+├── Makefile                           # Development and experiment commands
+└── pyproject.toml                     # Python dependencies and tool settings
 ```
 
-実行時の依存は `numerics/cli` から `numerics/knot_energy_flow`、Python 実行器から C++ の CSV と `frame_persistence.py`、表示層から保存済み CSV／JSON への一方向を基本とする。`dashboard/` から数値計算や HomCloud を起動しない。
+The CLI calls `numerics/knot_energy_flow`. Python runners consume native CSV and call `frame_persistence.py`. The viewer reads saved CSV and JSON. Nothing in `dashboard/` invokes the solver or HomCloud.
 
-## C++ 数値計算
+## C++ numerics
 
-`numerics/knot_energy_flow/` は、目的関数、制約、最適化、型保存の監視を独立に検査できるよう分けている。
+The objective, constraints, optimization and crossing checks in `numerics/knot_energy_flow/` can be tested separately.
 
-| モジュール | 責務 | 担当しないこと |
+| Module | Responsibility | Handled elsewhere |
 | --- | --- | --- |
-| `types.hpp` | Eigen を使うベクトル型と配列型の共通定義 | 幾何計算、状態管理 |
-| `build_info.hpp` | 各 CLI に共通する C++ ビルド情報の JSON 出力 | 実験メタデータの統括 |
-| `differentiable_energy.hpp` | エネルギー値と周囲勾配の抽象インターフェース | 制約射影、更新の採否 |
-| `scholtes_mobius_energy.*` | Scholtes の離散 Möbius エネルギーと辺座標勾配 | 等辺制約、直線探索 |
-| `fukuhara_energy.*` | Fukuhara 型目的関数と辺座標勾配 | 等辺制約、直線探索 |
-| `knot_curve.*` | 組み込み媒介曲線と一般のトーラス結び目の点評価 | 標本化、結び目型の認証 |
-| `curve_sampling.*` | 媒介変数または近似弧長による閉多角形の標本化 | 曲線式、等辺化 |
-| `lattice_knot.*` | 修論実験の格子頂点列と単位格子辺の不変条件 | 最適化、媒介曲線の標本化 |
-| `grid_diagram.*` | Grid notation の検証と 3 次元単位格子閉路への変換 | 結び目型の再認証、最適化 |
-| `polygon_io.*` | 巡回順の頂点列を読み、構文と点数を検査 | 頂点順序の推定、等辺化 |
-| `geometry.*` | 線分間距離と巡回隣接関係 | 多角形全体の状態管理 |
-| `closed_polygon.*` | 頂点・辺表現、全長、辺長誤差、離隔距離 | 探索方向の決定 |
-| `shape_distance.*` | 等弧長対応と Kabsch 回転による形状間距離 | PH、最適化、鏡映同一視 |
-| `linear_deformation.*` | 正の行列式をもつ線形変形と全長正規化 | CLI、PH、直列化 |
-| `polygon_manifold.*` | 接空間への射影、局所レトラクション、初期等辺化 | 目的関数、位相的な採否 |
-| `topology_guard.*` | 非隣接辺間距離と補間中の離隔下界 | 入力の結び目型同定 |
-| `optimizer.*` | 最適化法の共通設定、診断量、安全な候補検査、具体実装の生成 | 個別の探索方向、実験の保存 |
-| `projected_gradient_descent.*` | 負の射影勾配、単純減少 backtracking、固定刻み | 共役方向、確率的提案 |
-| `conjugate_gradient.*` | PR+ 方向、射影ベクトル輸送、Armijo 直線探索 | 温度と乱数状態 |
-| `simulated_annealing.*` | 接空間上の確率的提案、Metropolis 採否、冷却 | 勾配による探索方向 |
-| `experiment.*` | 最大反復、終了理由、保存時刻、CSV 出力の統括 | 数値公式の実装 |
+| `types.hpp` | Shared Eigen vector and array types | Geometry and state |
+| `build_info.hpp` | JSON build information for each CLI | Experiment metadata |
+| `differentiable_energy.hpp` | Energy and ambient gradient interface | Projection and acceptance |
+| `scholtes_mobius_energy.*` | Scholtes’ discrete Möbius energy and edge gradient | Constraints and line search |
+| `fukuhara_energy.*` | Fukuhara-type energy and edge gradient | Constraints and line search |
+| `knot_curve.*` | Evaluate built-in curves and general torus knots | Sampling and knot certification |
+| `curve_sampling.*` | Sample by parameter or approximate arclength | Curve definitions and equalization |
+| `lattice_knot.*` | Thesis lattice vertices and unit steps | Optimization and curve sampling |
+| `grid_diagram.*` | Validate grids and build a 3D unit lattice cycle | Knot certification and optimization |
+| `polygon_io.*` | Read ordered vertices and check syntax and counts | Order inference and equalization |
+| `geometry.*` | Segment distances | Polygon state |
+| `closed_polygon.*` | Vertex and edge representations, length, length errors and clearance by cyclic index gap | Search directions |
+| `shape_distance.*` | Arclength matching and Kabsch alignment | PH and optimization. Reflections are excluded |
+| `linear_deformation.*` | Positive-determinant maps and length normalization | CLI, PH and serialization |
+| `polygon_manifold.*` | Tangent projection, local retraction and equalization | Objective and crossing decisions |
+| `topology_guard.*` | Nonadjacent edge distances and interpolation bounds | Identification of the initial knot |
+| `optimizer.*` | Shared settings, diagnostics, trial checks and construction | Method-specific directions and saving runs |
+| `projected_gradient_descent.*` | Negative projected gradient, strict-decrease backtracking and fixed steps | Conjugate directions and random trials |
+| `conjugate_gradient.*` | PR+ directions, projection transport and Armijo search | Temperature and random state |
+| `simulated_annealing.*` | Random tangent proposals, Metropolis tests and cooling | Gradient search directions |
+| `experiment.*` | Iteration limits, termination, save times and CSV output | Numerical formulas |
 
-`numerics/cli/` の実行入口は次のとおり。
+Native entry points in `numerics/cli/`
 
-| ファイル | 役割 |
+| File | Role |
 | --- | --- |
-| `knot-energy-flow.cpp` | エネルギー変形の CLI |
-| `knot-deformation.cpp` | 可逆変形の引数解釈と CSV 出力 |
-| `knot-resample-polygon.cpp` | PH 用の等弧長点群を標準入出力で変換 |
-| `knot-shape-distance.cpp` | 二つの頂点列の形状間距離を CSV 出力 |
-| `sample-circle.cpp` | PH の半径規約を確認する最小点群の生成 |
+| `knot-energy-flow.cpp` | Run energy descent |
+| `knot-deformation.cpp` | Parse linear deformation arguments and write CSV |
+| `knot-resample-polygon.cpp` | Resample equal-arclength PH inputs through standard streams |
+| `knot-shape-distance.cpp` | Report shape distance between two vertex lists as CSV |
+| `sample-circle.cpp` | Generate the reference cloud for PH radii |
 
-`numerics/checks/` は C++ ライブラリを別の入口から検査する。
+The test binaries in `numerics/checks/` exercise the library independently.
 
-| ファイル | 役割 |
+| File | Role |
 | --- | --- |
-| `knot-energy-check.cpp` | 勾配、制約、離隔距離の数値検査 |
-| `geometry-check.cpp` | ほぼ平行、共線、接触、交差棄却の敵対的検査 |
-| `knot-input-check.cpp` | 格子入力、grid diagram、辺細分の不変条件検査 |
+| `knot-energy-check.cpp` | Numerical checks of gradients, constraints and clearance |
+| `geometry-check.cpp` | Near-parallel, collinear, contact and crossing cases |
+| `knot-input-check.cpp` | Lattice, grid and subdivision invariants |
 
-## Python 解析
+## Python analysis
 
-| モジュール | 責務 | 境界 |
+| Module | Responsibility | Handled elsewhere |
 | --- | --- | --- |
-| `compute_pd.py` | 1 個の点群を必要に応じて内在アフィン包へ等長変換し、HomCloud の 1 次 PH を計算 | 複数フレームの統括はしない |
-| `persistence_metrics.py` | 1 個の図の要約と基準図からの距離 | PH 自体は計算しない |
-| `result_tables.py` | CSV の列順と空図の配列形状を統一 | 指標の意味は定義しない |
-| `knot_geometry.py` | C++ と独立に非隣接辺間距離を再計算 | 最適化はしない |
-| `initial_shape.py` | 入力指定、辺細分係数、C++ 引数、由来情報 | 実験設定、PH 計算 |
-| `energy_flow_config.py` | エネルギー名、出典、実験設定の検証 | 入力指定、PH 実行 |
-| `frame_persistence.py` | 1 フレームの点群保存と HomCloud subprocess 境界 | 時系列の集計、実験設定 |
-| `persistence_series.py` | frame 0 を基準とする PH 指標と有限対の時系列化 | HomCloud の内部処理、実験固有の幾何量 |
-| `energy_flow_run.py` | 1 個の初期形状について C++、幾何照合、PH、集計を接続 | 複数入力の選択はしない |
-| `native_provenance.py` | Git、platform、C++ CLI のビルド情報を収集 | 数値計算とデータ保存 |
-| `run_knot_energy_flow.py` | 複数の初期形状と共通メタデータを統括 | 数値公式は持たない |
-| `run_knot_deformation.py` | 可逆変形の生成、PH、集計を統括 | エネルギー降下は扱わない |
-| `run_multistart_experiment.py` | アンビエント・イソトピーで結ばれた初期値の生成、既存エネルギー降下の反復実行、終端比較を統括 | エネルギー、制約、PH の数式は再実装しない |
-| `run_numerical_study.py` | 頂点数と最適化法の条件生成、終端形状・PH の比較表 | 数値幾何と最適化を再実装しない |
-| `generate_multistart_report.py` | 保存済み multi-start データから比較 SVG と要約を生成 | 数値実験と PH を再実行しない |
-| `energy_flow_animation.py` | 1 試行の形状、PH、エネルギー履歴を同期した GIF と MP4 | データ読込、数値実験、PH を実行しない |
-| `generate_repository_report.py` | 保存済みデータの読込、比較 SVG、表、動画生成の統括 | 数値実験と PH を再実行しない |
+| `compute_pd.py` | Compute degree-one HomCloud PH after isometric reduction to the affine hull when needed | Frame scheduling |
+| `persistence_metrics.py` | Summarize a diagram and measure distances to a reference | Computing PH |
+| `result_tables.py` | Preserve CSV column order and shapes of empty arrays | Defining metrics |
+| `knot_geometry.py` | Recompute nonadjacent edge clearance independently of C++ | Optimization |
+| `initial_shape.py` | Input options, subdivision, native arguments and provenance | Run settings and PH |
+| `energy_flow_config.py` | Energy names, sources and validation | Shape selection and PH |
+| `frame_persistence.py` | Save one cloud and launch HomCloud | Aggregation and configuration |
+| `persistence_series.py` | Time series of finite pairs and metrics relative to frame zero | HomCloud internals and run-specific geometry |
+| `energy_flow_run.py` | Coordinate C++, clearance checks, PH and summaries for one input | Selection across inputs |
+| `native_provenance.py` | Collect Git, platform and native build information | Numerical work and storage |
+| `run_knot_energy_flow.py` | Run several starting shapes and write shared metadata | Numerical formulas |
+| `run_knot_deformation.py` | Coordinate invertible deformations, PH and summary tables | Energy descent |
+| `run_multistart_experiment.py` | Generate ambient-isotopic starts, repeat descent and compare endpoints | Energy, constraints and PH formulas |
+| `run_numerical_study.py` | Cross resolutions with methods and compare shapes and PH | Geometry and optimization |
+| `generate_multistart_report.py` | Plot and summarize saved multistart runs | Simulation and PH computation |
+| `energy_flow_animation.py` | Synchronize shape, PH and energy in GIF and MP4 | Loading data and running computations |
+| `generate_repository_report.py` | Read saved data, generate shared figures and render both reports and README summaries | Simulation and PH computation |
 
-## 表示と検査
+## Display and verification
 
-`dashboard/` は保存済みデータだけを読む。`data_access.py` が入出力境界、`common_figures.py` が共通図、`deformation_figures.py` が形状と PH の同期表示、`history_figures.py` が時系列図、`deformation_views.py` が画面単位の構成、`app.py` が FastAPI の入口を担当する。
+In `dashboard/`, `data_access.py` reads saved results, `common_figures.py` shares plotting conventions, `deformation_figures.py` synchronizes shapes with diagrams, `history_figures.py` plots histories, `deformation_views.py` assembles each view and `app.py` serves FastAPI.
 
-`scripts/` は実装本体ではなく検査、環境構築、文書生成を担当する。特に `check-analysis.py` は C++ と Python の接続、`check-energy-variants.py` は追加エネルギーと一般入力、`check-dashboard.py` は画面のスモークテスト、`check-module-size.py` は module 行数を設計 review 用の弱い signal として報告し、`check-markdown-math.py` は GitHub 向け数式表記を検査する。`render-doc-figures.sh` は TikZ の正本を GitHub で表示する SVG へ変換する。
+The `scripts/` directory contains setup, checks and documentation tools. `check-analysis.py` tests the C++/Python interface, `check-energy-variants.py` covers additional energies and inputs and `check-dashboard.py` exercises the viewer. `check-module-size.py` reports line counts for review. `check-markdown-math.py` checks GitHub math markup. `render-doc-figures.sh` renders TikZ as SVG.
 
-## 変更時の判断
+## Where to make changes
 
-- 数式や目的関数を変えるならエネルギーモジュール。
-- 制約集合や射影を変えるなら多様体モジュール。
-- 探索方向や受理条件を変えるなら最適化モジュール。
-- 自己交差の安全条件を変えるなら型保存モジュール。
-- 保存列を変えるなら実験、解析、表示、文書を同じ変更で更新する。
+- Change objectives and formulas in the energy modules.
+- Change constraints and projections in the manifold module.
+- Change directions and acceptance rules in the optimizer.
+- Change geometric safety conditions in the crossing guard.
+- Update experiments, analysis, display and documentation together when changing saved columns.
 
-この境界を越える変更が増えた場合は、新しい抽象クラスを先に作るのではなく、二つ目の具体的な実装が必要になった時点で共通部分を切り出す。
+When changes repeatedly span these boundaries, extract shared code once a second concrete implementation needs it.
 
-HTTP と UI の責務は[ローカル Web ダッシュボード](web-dashboard.md#責務と依存方向)を参照。
+See the [dashboard guide](web-dashboard.md#responsibilities-and-dependencies) for the HTTP and UI layers.

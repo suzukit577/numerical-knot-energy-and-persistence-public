@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""複数の名前付き初期形状について、検査付きエネルギー変形と 1 次 PH を統括する
+"""Coordinate monitored descent and degree-one PH for several named inputs.
 
-一つの形状の計算は ``KnotEnergyFlowRun`` へ委ね、ここでは CLI とデータセット全体を扱う
+KnotEnergyFlowRun handles one shape. This module manages the CLI and dataset.
 """
 
 import argparse
@@ -28,7 +28,7 @@ COMPUTE_PD = PROJECT_ROOT / "analysis/compute_pd.py"
 
 
 class EnergyFlowRunner:
-    """複数の初期形状を順に計算し、共通のメタデータを書く"""
+    """Process starting shapes in order and write shared metadata."""
 
     def __init__(self, config: EnergyFlowConfig, shapes: tuple[InitialShape, ...]) -> None:
         self.config = config
@@ -36,9 +36,9 @@ class EnergyFlowRunner:
         self.persistence = FramePersistenceComputer(COMPUTE_PD)
 
     def run(self) -> None:
-        # 異なるパラメータの部分結果が混ざらないよう、出力ルートの再利用を拒否する
+        # A fresh root prevents mixing partial runs with different parameters.
         self.config.resolved_output_dir.mkdir(parents=True, exist_ok=False)
-        # 一件でも失敗したら results.json を書かず、不完全なデータを完成扱いにしない
+        # Write results.json only after all runs succeed so readers can recognize completion.
         results = [
             KnotEnergyFlowRun(
                 self.config,
@@ -52,7 +52,7 @@ class EnergyFlowRunner:
         point_counts = {result["point_count"] for result in results}
         saved_frame_counts = {result["saved_frame_count"] for result in results}
         metadata = {
-            # 互換用の共通値。点数が異なる場合は各 knots 要素の値を参照する
+            # Keep a shared count for compatibility. For mixed resolutions read each knots entry.
             "point_count": point_counts.pop() if len(point_counts) == 1 else None,
             "frame_count": (saved_frame_counts.pop() if len(saved_frame_counts) == 1 else None),
             "frame_count_limit": self.config.frame_count,
@@ -63,7 +63,7 @@ class EnergyFlowRunner:
             "persistence_point_count": self.config.persistence_point_count,
             "optimizer": self.config.optimizer,
             "fixed_step_size": (
-                # 手法に適用されない値は null とし、使用済みパラメータと誤読させない
+                # Use null for parameters the method did not use.
                 self.config.fixed_step_size if self.config.optimizer == "fixed-step" else None
             ),
             "random_seed": (
@@ -96,7 +96,7 @@ class EnergyFlowRunner:
             "energy_reference": ENERGY_REFERENCES[self.config.energy_model],
             "exponent": self.config.exponent,
             "coefficient_field": "F2",
-            # HomCloud には半径パラメータを渡すため、二乗半径との混同を防ぐ
+            # Record the radius convention used by HomCloud to distinguish it from squared radius.
             "parameter": "radius",
             "squared": False,
             "deformation": (
@@ -130,26 +130,26 @@ def initial_shapes(
     inputs: list[str],
     torus_specs: list[str],
 ) -> tuple[InitialShape, ...]:
-    """CLI 指定を入力一覧へ変換し、省略時は全組み込み例を使う"""
+    """Build the input list, falling back to the default comparison set."""
     shapes = [InitialShape.built_in(name) for name in (curves or ())]
     shapes.extend(InitialShape.lattice_from_spec(spec) for spec in lattices)
     shapes.extend(InitialShape.grid_from_spec(spec) for spec in grids)
     shapes.extend(InitialShape.torus_from_spec(spec) for spec in torus_specs)
     shapes.extend(InitialShape.from_spec(spec) for spec in inputs)
     if not shapes:
-        # 修論の計算との連続性を保つ 2 形状は格子初期値を既定とし、
-        # それ以外は媒介曲線から作る回帰用入力を残す
+        # Use lattice inputs for the two shapes studied in the thesis and retain
+        # parametric examples for regression comparisons on the remaining shapes.
         shapes = [InitialShape.lattice_from_spec(name) for name in LATTICE_KNOTS]
         shapes.extend(InitialShape.built_in(name) for name in DEFAULT_BUILT_IN_CURVES)
     labels = [shape.label for shape in shapes]
-    # label は出力ディレクトリ名になるため、上書き以前に重複を拒否する
+    # Reject duplicate labels before they can address the same output directory.
     if len(labels) != len(set(labels)):
         raise ValueError("input labels must be unique")
     return tuple(shapes)
 
 
 def main() -> None:
-    """出力先、最適化条件、初期形状を検証してから実験を開始する"""
+    """Validate the output path, optimization settings and initial shapes before running."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help="New directory for energy-flow outputs")
     parser.add_argument("--points", type=int, default=32, help="Vertices for built-in curves")

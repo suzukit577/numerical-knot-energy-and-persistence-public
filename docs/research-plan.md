@@ -1,47 +1,49 @@
-# 研究の主題と検証計画
+# Research question and validation plan
 
-更新日: 2026-11-15
+[日本語](ja/research-plan.md) · [Documentation](README.md)
 
-ここでは、同梱の計算例を使って何を比較し、どの条件を満たせば次の実験に進めるかを示す。数式と規約は各モデルの解説、実測値は [数値計算の比較](numerical-results.md)、入出力は [出力データ](data-analysis.md) に記載した。
+Plan updated November 15, 2026
 
-## 中心の問い
+This plan specifies what to compare in the bundled examples and when to proceed. The model pages define the formulas and conventions. See [numerical results](numerical-results.md) for measurements and [output data](data-analysis.md) for file formats.
 
-結び目の自己交差を監視しながらエネルギーを下げたとき、形状と点群のパーシステントホモロジー（PH）はどう変化し、その観察は初期形状、離散化、最適化法、PH の標本化にどこまで依存するか。
+## Research question
 
-実験条件ごとに、エネルギーの低下量、最終形状どうしの距離、PH 図どうしの距離を別々に測る。停止条件を満たしても局所最小性や大域最小性は証明できない。有限精度の計算で自己交差を監視した結果も、結び目の型が保たれることの形式的な証明とは区別する。
+As knot energy decreases under crossing checks, how do shape and point-cloud persistent homology (PH) change? Which observations depend on the starting shape, discretization, optimizer or PH sample?
 
-## 説明の流れ
+Measure energy decrease, distance between final shapes and distance between diagrams separately. Meeting a stopping criterion proves neither local nor global minimality. Finite-precision crossing checks give numerical evidence without formally certifying knot type.
 
-| 段階 | 比較する内容 | 参照する資料 | 次に確かめること |
+## Sequence of comparisons
+
+| Stage | Question | Evidence | Next question |
 | --- | --- | --- | --- |
-| 1. 比較対象と観測量 | どの形状を、どの制約と尺度で変えるか | [入力形状](input-data.md)、[エネルギーの定義](scholtes-mobius-energy.md)、[最適化](manifold-optimization.md)、[PH 指標](persistence-metrics.md) | 条件を固定した一つの軌道で何が起こるか |
-| 2. 変形軌道の観察 | エネルギー低下と PH の変化はどう対応するか | [固定例と動画](numerical-results.md)。固定更新回数の表と勾配閾値で止めた動画を区別する | 初期形状を変えても同じ観察になるか |
-| 3. 初期値への依存 | 同じ結び目型を保つ初期変形から、終端の形状・エネルギー・PH はどの程度ばらつくか | [初期値依存性](numerical-results.md#初期値依存性)。終端勾配と離隔下界も併記する | 有限反復と離散化がばらつきへ与える影響はどこまで分離できるか |
-| 4. 数値条件への依存 | 頂点数、最適化法、PH 標本数を変えたときに何が残るか | `make numerical-study` の比較経路。系統的な条件比較の結論は今後整理する | 観察の再現範囲と、まだ区別できない説明を残す |
+| 1. Inputs and measurements | Which shapes, constraints and scales are fixed? | [Inputs](input-data.md), [energy](scholtes-mobius-energy.md), [optimization](manifold-optimization.md), [PH](persistence-metrics.md) | What happens along one controlled path? |
+| 2. Trajectory | How does PH change as energy falls? | [Examples and video](numerical-results.md). Distinguish fixed budgets from the gradient stop in the video. | Does this persist across starting shapes? |
+| 3. Starting shapes | How much do final shape, energy and PH vary within one knot type? | [Multistart results](numerical-results.md#sensitivity-to-the-starting-shape), final gradients and clearance bounds | Can we separate finite budgets from discretization effects? |
+| 4. Numerical settings | What persists across resolutions, optimizers and PH sample counts? | `make numerical-study` runs the comparison. A systematic interpretation is pending. | Which observations reproduce, and which explanations remain indistinguishable? |
 
-同梱例では、エネルギー変化が最大の例と PH 図の移動が最大の例が一致していない。これは指標を分けて調べる動機になるが、一般的な非単調性や結び目型ごとの法則を証明するものではない。数値、入力条件、停止理由は結果文書へ集約し、この計画へ転記しない。
+In the bundled examples the largest energy decrease and the largest diagram displacement occur for different knots. This motivates separate measurements. It proves neither general nonmonotonicity nor a law by knot type. The results page records values, inputs and stopping reasons.
 
-## 比較の前に固定する条件
+## Controls to fix in advance
 
-- 入力形状、全長、エネルギーの種類と指数、制約、許容誤差、停止規則、最大計算量を記録する。異なる目的関数の絶対値を同じ尺度の順位として比較しない。
-- 固定回数での経過比較と、同じ停止基準での終端比較を分ける。勾配、受理・棄却、停止理由、離隔下界を併記し、未収束や監視による停止も結果に含める。
-- 最適化する多角形の頂点数と、PH に渡す等弧長標本数を別の条件として固定する。頂点点群の PH と折れ線全体の性質を同一視しない。
-- 初期形状からの図の距離、終端図どうしの距離、形状間距離を区別する。指標、正規化、比較する時刻を結果を見る前に定める。
-- 基準条件を一つ固定してから変更要因を増やす。初期形状、頂点数、最適化法、PH 標本数を同時に変更した結果だけでは、差の原因を決めない。
+- Record shape, total length, objective, exponent, constraints, tolerances, stopping rule and budget. Avoid ranking absolute values across different objectives.
+- Separate progress at a fixed trial count from endpoints at a shared stopping criterion. Report gradients, acceptances, rejections, termination and clearance, including incomplete descent and guard stops.
+- Set the polygon resolution independently of the PH sample count. Distinguish vertex-cloud persistence from properties of the entire polygon.
+- Specify metrics, normalization and comparison times in advance. Distinguish distance from the initial diagram, distance between final diagrams and distance between shapes.
+- Fix one baseline before varying more factors. Changing input shape, resolution, optimizer and PH sampling all at once cannot attribute a difference to any single cause.
 
-## 作業順と完了条件
+## Tasks and completion criteria
 
-| 作業 | 依存関係 | 現状 | 完了条件 |
+| Task | Prerequisites | Status | Completion criterion |
 | --- | --- | --- | --- |
-| N1. 同梱例の比較条件を整理する | 既存の結果・モデル・停止規則 | 同梱例と説明あり。研究全体の比較条件表は未整理 | 固定更新回数と停止基準到達の例を区別し、各結果から条件・観測量・限界へ進める |
-| N2. 初期値依存を条件付きで比較する | N1、初期変形族と停止規則の固定 | 小規模な複数初期値比較あり | 終端値の差を勾配・離隔・停止理由と対応付ける。未収束を異なる局所最小値の証拠にしない |
-| N3. 離散化と解析条件の影響を分ける | N1・N2、比較格子と計算上限の固定 | 比較用の実行経路あり。系統的な結果整理は未完了 | 頂点数、最適化法、PH 標本数の変更を識別できる表を残し、失敗・棄却・計算量も報告する |
-| N4. 観察の範囲をまとめる | N1〜N3 の結果 | 未実施 | 複数条件で共通する観察、条件依存の観察、判定不能を分け、結論を結果文書へリンクする |
+| N1. Document controls | Existing results, models and stopping rules | Examples documented. A study-wide comparison table is pending. | Separate fixed budgets from threshold stops. Link each result to settings, metrics and limitations. |
+| N2. Compare starting shapes | N1, fixed deformation family and stopping rules | Small multistart comparison available | Interpret endpoints together with gradients, clearances and stopping reasons. Unfinished descent cannot establish distinct local minima. |
+| N3. Separate discretization and analysis effects | N1 and N2, fixed grid and budget | Commands available. Systematic synthesis pending. | Tabulate vertex counts, optimizers and PH samples separately. Report failures, rejections and cost. |
+| N4. Establish scope | Results from N1–N3 | Pending | Distinguish shared, conditional and inconclusive observations. Link conclusions to measurements. |
 
-全ての条件で同じ傾向が出ることを完成条件にしない。条件をそろえて比較でき、観察がどこまで再現するかと未確認事項を説明できれば本編をまとめられる。実行後はこの表の状態と結果へのリンクを更新する。
+A comparison can be complete even when trends differ. Report the matched conditions, where observations reproduce and what remains uncertain. Update this table and its links as results become available.
 
-## 実装の役割と範囲
+## Scope of the implementation
 
-C++ は数値幾何・エネルギー・制約付き更新、Python と HomCloud は点群 PH と集計、ローカル画面は同じ保存時刻の形状と指標の比較を担当する。技術の追加は、計算誤差、実行時間、比較不能な条件など、観測された課題へ対応させる。
+C++ handles geometry, energies and constrained steps. Python and HomCloud compute and summarize point-cloud PH. The local viewer aligns shapes and metrics by frame. Add tools only to address observed errors, runtime costs or barriers to comparison.
 
-この計画は当リポジトリの数値実験だけを対象とする。未公開の理論原稿や修士論文の内容を追加せず、公開済みの定式化との関係は [技術サーベイ](technical-survey.md) に従う。結び目型の機械認証、区間演算による保証、連続エネルギーへの収束、最小性の証明は現行の数値結果から主張しない。
+The plan covers the numerical experiments here. Unpublished theory and thesis material stay outside it. The [survey](technical-survey.md) relates the implementation to published formulations. Current results do not establish machine certification of knot type, interval guarantees, continuous-energy convergence or minimality.

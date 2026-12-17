@@ -1,5 +1,5 @@
-// ラベル付き閉多角形の表現変換と、制約に依存しない幾何量を実装する
-// 最適化の採否や接空間射影は扱わず、値オブジェクトとして使える範囲に留める
+// Convert labeled polygon representations and compute unconstrained geometric quantities.
+// The polygon stores values. Other modules project tangent vectors and accept or reject steps.
 
 #include "closed_polygon.hpp"
 
@@ -48,7 +48,8 @@ namespace phk::flow
         const double scale = target_length / current_length;
         for (std::size_t i = 0; i < vertices_.size(); ++i)
         {
-            // 正の一様拡大縮小と平行移動は埋め込み型を変えず、入力の単位だけを除く
+            // Translation and positive uniform scaling remove units without changing the embedding
+            // type.
             normalized_vertices[i] = (vertices_[i] - origin) * scale;
         }
         return ClosedPolygon(std::move(normalized_vertices));
@@ -69,7 +70,7 @@ namespace phk::flow
             const Vec3 &end = vertices_[(edge + 1) % vertices_.size()];
             for (std::size_t part = 0; part < factor; ++part)
             {
-                // 元の線分上へ等間隔に点を足すだけなので、折れ線の像は変わらない
+                // Inserting equally spaced points along each segment preserves the polygonal image.
                 const double weight = static_cast<double>(part) / static_cast<double>(factor);
                 refined.push_back(start * (1.0 - weight) + end * weight);
             }
@@ -107,7 +108,8 @@ namespace phk::flow
             const Vec3 &start = vertices_[edge];
             const Vec3 &end = vertices_[(edge + 1) % vertices_.size()];
             const double segment_length = cumulative[edge + 1] - cumulative[edge];
-            // 零長辺は入力時に拒否するが、独立利用時にも除算を起こさない
+            // Input validation rejects zero-length edges. Avoid division by zero in standalone use
+            // too.
             if (!(segment_length > 0.0))
             {
                 return std::nullopt;
@@ -140,8 +142,8 @@ namespace phk::flow
 
     ClearanceReport ClosedPolygon::clearance_report(std::size_t minimum_index_separation) const
     {
-        // 巡回添字の距離 1 は共有頂点を持つ。2 以上を通常の監視対象とし、
-        // 3 以上を指定すれば局所的な二つ先の辺対を除いた診断にも使える
+        // Edges one index apart share a vertex. Use cyclic gaps of at least two for monitoring
+        // and at least three to exclude local pairs separated by a single edge.
         ClearanceReport report{
             .witness = {.distance = std::numeric_limits<double>::infinity()},
             .lower_bound = std::numeric_limits<double>::infinity(),
@@ -199,8 +201,8 @@ namespace phk::flow
 
     ClosedPolygon ClosedPolygon::from_edges(const EdgeVector &edges)
     {
-        // 辺の和が厳密に 0 でなくても最後の閉辺が残差を吸収する。呼出側は
-        // constraint_error で残差を検査し、この変換だけを制約保証には使わない
+        // The closing edge absorbs any nonzero sum. Callers must use constraint_error
+        // to check residuals before relying on closure and length constraints.
         std::vector<Vec3> vertices(edges.size(), Vec3::Zero());
         for (std::size_t i = 1; i < edges.size(); ++i)
         {
@@ -209,4 +211,4 @@ namespace phk::flow
         return ClosedPolygon(std::move(vertices));
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

@@ -1,4 +1,4 @@
-# PH、ダッシュボード、品質検査を独立に導入できるよう依存グループを分ける。
+# Allow independent installation of PH, dashboard and quality tools.
 [project]
 name = "numerical-knot-energy-and-persistence"
 version = "0.1.0"
@@ -34,7 +34,7 @@ quality = ["pre-commit>=4.6.2,<5"]
 security = ["bandit>=1.9.4,<2", "pip-audit>=2.10.1,<3"]
 
 [tool.ruff]
-# 保守対象のPython基準版と、このプロジェクトの長めの数式表現に合わせる。
+# Match the supported Python baseline and allow room for mathematical expressions.
 target-version = "py311"
 line-length = 100
 
@@ -44,12 +44,12 @@ quote-style = "double"
 line-ending = "lf"
 
 [tool.ruff.lint]
-# 未定義名やバグパターンに加え、Python 3.11 と NumPy 2 の表記へそろえる。
+# Check undefined names, likely bugs, Python 3.11 idioms and NumPy 2 compatibility.
 select = ["F", "E", "B", "UP", "NPY"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# backend/cache 設定や検査用 import path は、対象 library の import より前に確定する必要がある。
+# Configure backends, caches and test import paths before importing the affected libraries.
 "analysis/compute_pd.py" = ["E402"]
 "analysis/generate_multistart_report.py" = ["E402"]
 "analysis/generate_repository_report.py" = ["E402"]
@@ -57,6 +57,6 @@ ignore = ["E501"]
 
 [tool.uv]
 package = false
-# 依存解決とPython取得がプロジェクト内限定の方針を逸脱しないようにする。
+# Keep dependency resolution local and prevent automatic interpreter downloads.
 cache-dir = ".cache/uv"
 python-downloads = "never"

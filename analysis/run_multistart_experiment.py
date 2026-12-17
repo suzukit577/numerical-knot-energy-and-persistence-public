@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""複数の可逆変形を初期値として Scholtes エネルギー降下を比較する
+"""Compare Scholtes descent from several invertible deformations.
 
-C++ が生成する、アンビエント・イソトピーで結ばれた初期形状を既存の処理へ渡し、
-終端エネルギーのばらつきと終端パーシステンス図の直径を集計する
+Send ambient-isotopic starting shapes from C++ through the common solver and
+summarize final energy spread and the diameter of the terminal diagrams.
 """
 
 import argparse
@@ -22,13 +22,13 @@ from run_knot_energy_flow import EnergyFlowRunner
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFORMATION_GENERATOR = PROJECT_ROOT / ".build/numerics/knot-deformation"
 DEFAULT_KNOTS = ("trefoil", "figure-eight", "cinquefoil")
-# 単一パラメータという制約は残るが、数値誤差程度の初期値差にならない幅をとる
+# Sample one parameter over an interval wide enough to exceed roundoff differences.
 DEFORMATION_PARAMETER_RANGE = (-0.15, 0.15)
 
 
 @dataclass(frozen=True)
 class StartRecord:
-    """一つの初期配置と、その生成条件を対応付ける"""
+    """Pair a starting shape with the parameters that generated it."""
 
     label: str
     knot: str
@@ -37,7 +37,7 @@ class StartRecord:
     points_path: Path
 
     def as_row(self, root: Path) -> dict[str, str | float | int]:
-        """出力ディレクトリからの相対パスを持つ再現用の行へ変換する"""
+        """Build a reproducible row using paths relative to the output directory."""
         return {
             "label": self.label,
             "knot": self.knot,
@@ -48,7 +48,7 @@ class StartRecord:
 
 
 class MultiStartExperiment:
-    """初期値生成、Scholtes 降下、終端比較を一つの実験として統括する"""
+    """Coordinate initial shapes, Scholtes descent and endpoint comparisons."""
 
     def __init__(
         self,
@@ -67,7 +67,7 @@ class MultiStartExperiment:
         self.steps_per_frame = steps_per_frame
 
     def run(self) -> None:
-        """既存出力を上書きせず、入力生成から集計までを順に実行する"""
+        """Generate inputs, run the solver and summarize without overwriting previous output."""
         self.output_dir.mkdir(parents=True, exist_ok=False)
         starts = self._generate_starts()
         write_rows(
@@ -84,7 +84,7 @@ class MultiStartExperiment:
             "scholtes",
             2.0,
         )
-        # 外部点列として渡すことで、すべての初期値が同じ正規化、等辺化、型監視を通る
+        # Use external vertices so every start goes through the same scaling, equalization and guards.
         shapes = tuple(
             InitialShape.from_spec(f"{start.label}={start.points_path}") for start in starts
         )
@@ -121,7 +121,7 @@ class MultiStartExperiment:
         )
 
     def _generate_starts(self) -> tuple[StartRecord, ...]:
-        """各曲線のアンビエント・イソトピーを C++ で生成し、開始点列として固定する"""
+        """Generate each curve's ambient isotopy in C++ and save the starting vertices."""
         starts_dir = self.output_dir / "starts"
         starts_dir.mkdir()
         records: list[StartRecord] = []
@@ -151,7 +151,7 @@ class MultiStartExperiment:
                 if len(points) != self.point_count:
                     raise ValueError(f"incomplete start {start_index} for {knot}")
                 points_path = knot_dir / f"start-{start_index:02d}.txt"
-                # C++ 出力の十進座標を固定し、後段の実験が同じ点列を再利用できるようにする
+                # Keep the decimal coordinates from C++ for subsequent runs.
                 np.savetxt(points_path, points, fmt="%.17g")
                 records.append(
                     StartRecord(
@@ -167,7 +167,7 @@ class MultiStartExperiment:
     def _collect_runs(
         self, starts: tuple[StartRecord, ...], energy_dir: Path
     ) -> tuple[list[dict], dict[str, np.ndarray]]:
-        """各試行の終端量と、結び目型内で比較する終端 PH 図を読む"""
+        """Read final metrics and diagrams for comparisons within each knot type."""
         rows: list[dict] = []
         terminal_pairs: dict[str, np.ndarray] = {}
         for start in starts:
@@ -228,7 +228,7 @@ class MultiStartExperiment:
     def _collect_knot_summaries(
         self, run_rows: list[dict], terminal_pairs: dict[str, np.ndarray]
     ) -> list[dict]:
-        """同じ結び目型の終端エネルギー幅と終端 PH 図の直径を求める"""
+        """Compute endpoint energy spread and diagram diameter for one knot type."""
         summaries: list[dict] = []
         for knot in self.knots:
             rows = [row for row in run_rows if row["knot"] == knot]
@@ -275,7 +275,7 @@ class MultiStartExperiment:
 
 
 def main() -> None:
-    """実験規模と結び目集合を検証してから multi-start 計算を始める"""
+    """Check the experiment size and knot selection before running multiple starts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help="New directory for multi-start outputs")
     parser.add_argument(
@@ -295,7 +295,7 @@ def main() -> None:
     if not 2 <= args.starts <= 12:
         parser.error("--starts must lie in [2, 12]")
     try:
-        # 共通設定クラスでも点数、フレーム数、ステップ数を同じ規約で検証する
+        # Use the shared checks for vertex, frame and step counts.
         EnergyFlowConfig(
             args.output_dir / "energy-flow",
             args.points,

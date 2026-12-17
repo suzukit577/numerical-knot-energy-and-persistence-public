@@ -1,5 +1,5 @@
-// 格子結び目、媒介曲線、任意の頂点列から、検査付きエネルギー変形を実行する CLI
-// 引数の解釈と入力構築だけを担当し、反復処理は EnergyFlowExperiment へ委ねる
+// Run monitored descent from lattice knots, parametric curves or a list of vertices.
+// Parse arguments and construct inputs here. EnergyFlowExperiment runs the iterations.
 
 #include "knot_energy_flow/build_info.hpp"
 #include "knot_energy_flow/closed_polygon.hpp"
@@ -39,7 +39,7 @@ namespace
 
     std::optional<EnergyKind> energy_kind_from_name(std::string_view name)
     {
-        // 外部表記の解釈は CLI に閉じ、実験本体は enum だけを受け取る
+        // Map command-line strings to enums before they reach the experiment.
         if (name == "scholtes")
         {
             return EnergyKind::scholtes;
@@ -53,7 +53,7 @@ namespace
 
     bool optimizer_from_name(std::string_view name, OptimizerSettings &settings)
     {
-        // 長い名前を公開 CLI の正規表記とし、短い旧名は保存済みコマンド互換の alias とする
+        // Keep short legacy names as aliases for saved commands. Document the long names.
         if (name == "gradient-descent" || name == "backtracking")
         {
             settings.method = OptimizationMethod::gradient_descent;
@@ -89,7 +89,7 @@ namespace
 
     bool parse_positive_double(const char *text, double &value, double upper = 64.0)
     {
-        // classic ロケールを使い、計算機によらずコマンドライン文法を一定にする
+        // The classic locale keeps the command grammar consistent across machines.
         std::istringstream input(text);
         input.imbue(std::locale::classic());
         input >> std::noskipws >> value;
@@ -151,7 +151,7 @@ namespace
                                                     std::string_view factor_text)
     {
         std::uint64_t factor = 0;
-        // 先に総頂点数を制限し、細分後の計算量が CLI の上限を迂回しないようにする
+        // Cap the final vertex count up front so subdivision cannot bypass the CLI limit.
         if (!polygon || !parse_count(factor_text, 1, 32, factor) ||
             polygon->size() > 2'000 / factor)
         {
@@ -196,14 +196,14 @@ namespace
         }
         const auto curve =
             KnotCurve::torus(static_cast<std::size_t>(p), static_cast<std::size_t>(q));
-        // 非互いに素な指定は結び目でなくリンクになるため、KnotCurve 側の検査に従う
+        // KnotCurve rejects noncoprime parameters because they describe a link.
         if (!curve)
         {
             return std::nullopt;
         }
         return sample_unit_length_curve_by_arclength(*curve, static_cast<std::size_t>(count));
     }
-} // 名前空間
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -258,7 +258,7 @@ int main(int argc, char *argv[])
     }
     else if (argc == 6)
     {
-        // 以前の Python コードと保存済みの再現コマンドも、そのまま動くようにする
+        // Preserve the calling convention for earlier Python scripts and saved commands.
         initial = built_in_polygon(argv[1], argv[2]);
         parameter_offset = 3;
         input_detail = "invalid legacy curve or vertex count";
@@ -414,7 +414,7 @@ int main(int argc, char *argv[])
     }
     else
     {
-        // 保存済みコマンドのため、従来の位置引数を 1 release の互換経路として残す
+        // Support the previous positional arguments for one release to keep saved commands usable.
         if (parameter_offset + 2 >= argc)
         {
             return input_error("missing FRAMES, STEPS, or EXPONENT");
@@ -483,7 +483,7 @@ int main(int argc, char *argv[])
         return input_error("Scholtes energy requires EXPONENT=2");
     }
 
-    // 文字列と数値の解釈は CLI で終え、実験本体には型付き設定だけを渡す
+    // Resolve strings and numbers here so the experiment receives typed settings.
     const EnergyFlowExperiment experiment(*initial, static_cast<std::size_t>(frame_count),
                                           static_cast<std::size_t>(steps_per_frame), energy_kind,
                                           exponent, optimizer_settings);

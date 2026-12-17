@@ -1,4 +1,4 @@
-// ブラウザー側の起動と共通スタイルの読込を所有する
+// Start the client and load shared styles.
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./style.css";

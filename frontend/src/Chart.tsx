@@ -1,9 +1,9 @@
-// Plotly の lifecycle とキーボード操作可能なフレーム選択を所有する
+// Manage Plotly figures and keyboard-accessible frame selection.
 import { useEffect, useId, useRef, useState } from "react";
 import Plotly from "plotly.js-dist-min";
 import type { Figure } from "./types";
 
-/** サーバーが返した既存図を描画し、フレームを再計算せず切り替える */
+/** Switch between frames supplied by the server without recomputing them. */
 export function Chart({ figure }: { figure: Figure }) {
   const element = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -19,7 +19,7 @@ export function Chart({ figure }: { figure: Figure }) {
     setError("");
     setFrame(0);
     setPlaying(false);
-    // Plotly のポインター用スライダーは native control へ置き換える
+    // Replace Plotly’s pointer slider with a native range input.
     const layout = {
       ...figure.layout,
       autosize: true,
@@ -38,10 +38,13 @@ export function Chart({ figure }: { figure: Figure }) {
         if (active) setReady(true);
       })
       .catch(() => {
-        if (active) setError("図を表示できません。再読み込みしてください。");
+        if (active) setError("Could not display the plot. Reload the page.");
       });
-    const observer = new ResizeObserver(() => {
-      if (active) void Plotly.Plots.resize(target);
+    const observer = new ResizeObserver(([entry]) => {
+      // A view change can remove the plot before React runs the effect cleanup.
+      if (!active || !target.isConnected) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) void Plotly.Plots.resize(target);
     });
     observer.observe(target);
     return () => {
@@ -52,12 +55,12 @@ export function Chart({ figure }: { figure: Figure }) {
   }, [figure]);
   useEffect(() => {
     if (!ready || !frames.length || !element.current) return;
-    // 遷移補間は研究上の数値軌道ではないため、保存フレームを即座に表示する
+    // Show each saved frame directly. Interpolated transitions would introduce uncomputed shapes.
     void Plotly.animate(element.current, [frames[frame].name!], {
       mode: "immediate",
       frame: { duration: 0, redraw: true },
       transition: { duration: 0 },
-    }).catch(() => setError("フレームを表示できません。"));
+    }).catch(() => setError("Could not display this frame."));
   }, [frame, ready, figure]);
   useEffect(() => {
     if (!playing || !ready || frames.length < 2) return;
@@ -69,15 +72,15 @@ export function Chart({ figure }: { figure: Figure }) {
   }, [playing, ready, frames.length]);
   const title = frames[frame]?.layout?.title ?? figure.layout.title;
   const caption =
-    (typeof title === "object" ? title.text : "数値実験の図") ?? "数値実験の図";
+    (typeof title === "object" ? title.text : "Experiment plot") ?? "Experiment plot";
   return (
     <figure className="chart-card">
-      <figcaption>{caption.replace(/<br\s*\/?\s*>/gi, " ／ ")}</figcaption>
+      <figcaption>{caption.replace(/<br\s*\/?\s*>/gi, " / ")}</figcaption>
       {error && <p role="alert">{error}</p>}
       <div
         className="plot-scroll"
         role="region"
-        aria-label="図の表示領域（横スクロール可能）"
+        aria-label="Plot area (scroll horizontally)"
         tabIndex={0}
       >
         <div className="plot" ref={element} />
@@ -85,7 +88,7 @@ export function Chart({ figure }: { figure: Figure }) {
       {frames.length > 1 && (
         <div className="frame-controls">
           <label htmlFor={id}>
-            保存フレーム <output>{frames[frame]?.name ?? frame}</output>
+            Saved frame <output>{frames[frame]?.name ?? frame}</output>
           </label>
           <input
             id={id}
@@ -95,7 +98,7 @@ export function Chart({ figure }: { figure: Figure }) {
             step={1}
             value={frame}
             disabled={!ready}
-            aria-valuetext={`保存フレーム ${frames[frame]?.name ?? frame}`}
+            aria-valuetext={`Saved frame ${frames[frame]?.name ?? frame}`}
             onChange={(event) => {
               setPlaying(false);
               setFrame(Number(event.target.value));
@@ -106,7 +109,7 @@ export function Chart({ figure }: { figure: Figure }) {
             disabled={!ready}
             onClick={() => setPlaying((value) => !value)}
           >
-            {playing ? "停止" : "再生"}
+            {playing ? "Pause" : "Play"}
           </button>
         </div>
       )}

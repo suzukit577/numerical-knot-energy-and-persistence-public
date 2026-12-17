@@ -1,5 +1,5 @@
-// Fukuhara 型の逆べき頂点対和と、辺座標での周囲勾配を実装する
-// 尺度固定、接空間射影、刻み幅の選択は別モジュールへ委ねる
+// Compute the Fukuhara-type inverse-power sum and ambient gradient in edge coordinates.
+// Other modules set the scale, project gradients and choose steps.
 
 #include "fukuhara_energy.hpp"
 
@@ -24,7 +24,8 @@ namespace phk::flow
                 const double distance_squared = (vertices[i] - vertices[j]).squaredNorm();
                 if (!(distance_squared > 1e-30))
                 {
-                    // 衝突配置を大きな有限値で隠さず、目的関数の特異点として返す
+                    // Report collisions as singularities instead of substituting a large finite
+                    // value.
                     return std::numeric_limits<double>::infinity();
                 }
                 result += std::pow(distance_squared, -0.5 * exponent_) / exponent_;
@@ -55,8 +56,8 @@ namespace phk::flow
             }
         }
 
-        // 頂点0を原点とする辺座標へ連鎖律を適用する。最後の辺は他の頂点を
-        // 動かさないため、周囲勾配の最後の成分は0になる
+        // Apply the chain rule with vertex zero at the origin. The final edge moves
+        // no other vertex, so the last ambient gradient component vanishes.
         gradient.assign(polygon.size(), Vec3::Zero());
         Vec3 suffix = Vec3::Zero();
         for (std::size_t i = polygon.size() - 1; i > 0; --i)
@@ -67,4 +68,4 @@ namespace phk::flow
         return true;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

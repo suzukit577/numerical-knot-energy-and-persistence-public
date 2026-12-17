@@ -1,5 +1,5 @@
-// 組み込み初期曲線の媒介表示だけを実装する
-// 標本化、等辺化、結び目型保存の監視は後段へ分離する
+// Define the parametrizations of built-in initial curves.
+// Later stages sample the curves, equalize edges and monitor crossings.
 
 #include "knot_curve.hpp"
 
@@ -42,8 +42,8 @@ namespace phk::flow
 
     std::optional<KnotCurve> KnotCurve::torus(std::size_t p, std::size_t q)
     {
-        // p と q が互いに素でない場合は複数成分のトーラス絡み目になるため、
-        // ここでは 1 成分の結び目だけを受け付ける
+        // Noncoprime p and q give a torus link with multiple components.
+        // Only single-component knots are supported.
         if (p < 2 || q < 2 || p > 32 || q > 32 || std::gcd(p, q) != 1)
         {
             return std::nullopt;
@@ -53,11 +53,11 @@ namespace phk::flow
 
     Vec3 KnotCurve::point(double parameter) const
     {
-        // 標準公式から意図する初期結び目を与える。流れの安全性検査はその折れ線型を
-        // 保つが、初期の結び目型を独立には同定しない
+        // The formulas specify the intended starting type. The guard monitors the polygon
+        // during descent without identifying its initial knot type independently.
         if (kind_ == Kind::circle)
         {
-            // 円は自明結び目の基準例として使う。半径は後段の全長正規化で消える
+            // The circle represents the unknot. Length normalization removes its radius.
             return {std::cos(parameter), std::sin(parameter), 0.0};
         }
         if (kind_ == Kind::torus)
@@ -73,4 +73,4 @@ namespace phk::flow
                 std::sin(4.0 * parameter)};
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

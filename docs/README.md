@@ -1,43 +1,39 @@
-# 文書一覧
+# Documentation
 
-このページは詳細文書の索引である。プロジェクト全体は「初期形状を作る → エネルギーを下げる → 自己交差を監視する → 各時刻の点群 PH を計算する → 変形と PH を比較する」という流れになっている。[実装アーキテクチャ](architecture.md) に処理の図を置いた。
+[日本語](ja/index.md) · [Project overview](../README.md)
 
-## 初めて読む
+Each experiment starts from a polygonal knot. The solver reduces its energy while checking for possible self-intersections. At each saved frame, we compute persistent homology (PH) on a point cloud and compare changes in the diagram with changes in the curve. The [architecture diagram](architecture.md) shows the steps and the data they exchange.
 
-1. [プロジェクト README](../README.md) で目的、動画の読み方、保証範囲を見る。
-2. [数値計算の比較](numerical-results.md) で同梱例の条件と結果を見る。
-3. 数式や出典が必要になったら [技術サーベイ](technical-survey.md) から各定義へ進む。
-4. 手元で動かすときは [セットアップと実行](getting-started.md) を使う。
+## Where to start
 
-研究の中心的な問い、既存例から追加比較への説明順、作業状態と完了条件は [研究の主題と検証計画](research-plan.md) を参照する。
+1. Read the [overview](../README.md) for the research question, an annotated animation and the limits of the numerical checks.
+2. Compare the [numerical results](numerical-results.md) and experimental conditions for the bundled examples.
+3. Follow the [technical survey](technical-survey.md) to the definitions and original papers.
+4. Use the [setup guide](getting-started.md) to run an experiment locally.
 
-## 数理モデルと指標
+The [research plan](research-plan.md) connects the initial observations to the proposed comparisons and lists their status and completion criteria.
 
-- [Scholtes の離散 Möbius エネルギー](scholtes-mobius-energy.md): 原論文の定義、実装式、適用範囲。
-- [Fukuhara 型エネルギー](fukuhara-type-energy.md): 出典、目的関数、勾配、尺度の規約。
-- [閉等辺多角形上の最適化](manifold-optimization.md): 配置空間、接空間、レトラクション、3 種類の最適化法、型保存の監視。
-- [PH 指標](persistence-metrics.md): パーシステンスエントロピー、総パーシステンス、Bottleneck 距離、Wasserstein 対応コストの定義と出典。
+## Models and measurements
 
-## 再現して動かす
+- [Scholtes’ discrete Möbius energy](scholtes-mobius-energy.md) covers the original definition, the formula used here and its scope.
+- [Fukuhara-type energy](fukuhara-type-energy.md) gives the source, objective, gradient and scale conventions.
+- [Optimization on closed equilateral polygons](manifold-optimization.md) describes the configuration space, tangent space, retraction, three optimization methods and checks for preserving knot type.
+- [Persistence metrics](persistence-metrics.md) defines persistent entropy, total persistence, bottleneck distance and the Wasserstein matching cost, with references.
 
-- [セットアップと実行](getting-started.md): 環境構築、検査、計算、ローカル画面の起動。
-- [初期形状の入力](input-data.md): 格子結び目、grid diagram、媒介曲線、一般のトーラス結び目、任意の頂点列。
-- [同梱データ](../examples/README.md): 小規模データの条件と再生成方法。
+## Reproducing the examples
 
-## 実装と出力を調べる
+- [Getting started](getting-started.md) covers installation, checks, computations and starting the dashboard.
+- [Initial shapes](input-data.md) describes lattice knots, grid diagrams, parametrized curves, general torus knots and custom vertex sequences.
+- [Bundled examples](../examples/README.md) lists the settings and commands used to regenerate each dataset.
+- [Local dashboard](web-dashboard.md) explains the views, API, storage locations and verification steps.
 
-- [実装アーキテクチャ](architecture.md): C++、Python、表示層の境界とデータの流れ。
-- [モジュール責務](module-guide.md): 各ソースファイルが担当する処理と、担当しない処理。
-- [出力データ](data-analysis.md): CSV と JSON の構成、列の意味、図の読み方。
+## Implementation and output
 
-## 背景と開発の経緯
+- [Architecture](architecture.md) traces the data flow across C++, Python and the front end.
+- [Module guide](module-guide.md) maps source files to their responsibilities.
+- [Output formats](data-analysis.md) explains the CSV columns, JSON fields and plots.
+- [Saving, rerunning and recovering experiments](data-engineering-practice.md) covers data contracts and tests with synthetic inputs.
 
-- [これまでの開発](project-history.md): 現在までに行った主な設計変更の要約。
+## Development
 
-定義や出典は、それぞれのモデル・指標文書に置く。ファイル構成はモジュール責務、入出力形式は出力データへ集約し、同じ説明を複数の文書へ重複させない。
-
-- [ローカル Web ダッシュボード](web-dashboard.md)：画面、API、保存先、起動と検証。
-
-## データ処理の実践
-
-[保存・再実行・復旧の手順](data-engineering-practice.md)から、対象の契約と合成入力による検証へ進む。
+The [project history](project-history.md) summarizes the major design changes. See [Contributing](../CONTRIBUTING.md) for code, documentation and testing conventions.

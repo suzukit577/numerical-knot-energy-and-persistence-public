@@ -1,7 +1,7 @@
 #pragma once
 
-// 閉等辺多角形上の非線形共役勾配法が持つ履歴と更新境界を定義する
-// ベクトル輸送は現在点の接空間への射影、候補生成は共通レトラクションを使う
+// Store the history of nonlinear conjugate gradients on closed equilateral polygons.
+// Project to transport vectors to the current tangent space and use the common retraction.
 
 #include "optimizer.hpp"
 
@@ -24,4 +24,4 @@ namespace phk::flow
         bool has_history_ = false;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

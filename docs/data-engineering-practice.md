@@ -1,29 +1,31 @@
-# 計算データの来歴・再実行・復旧
+# Provenance, reruns and recovery
 
-## 契約の正本
+[日本語](ja/data-engineering-practice.md) · [Documentation](README.md)
 
-計算・出力契約は [詳細仕様](data-analysis.md)、実行 command は [セットアップと実行](getting-started.md)を正本とする。入力の種類と利用条件は [初期形状の入力](input-data.md)、同梱例の版と再生成は [同梱データ](../examples/README.md)を参照する。
+## Authoritative references
 
-入力は頂点座標であり、`compute_pd.py` は実際に解析した byte 列の SHA-256 と点数、次元、homology 次数、計算規約、Python・NumPy・HomCloud の版を `metadata.json` に保存する。座標の正規化条件を確認し、PH の birth/death は半径であって半径の二乗ではない。有限対と本質的生成時刻を別ファイルへ保存する。
+See [output data](data-analysis.md) for file contracts, [setup](getting-started.md) for commands, [input shapes](input-data.md) for usage conditions and [bundled runs](../examples/README.md) for versions and regeneration.
 
-変形系列では結び目・frame・vertex の粒度を区別する。`trajectory.csv` の頂点行を `summary.csv` の frame 行と混同せず、結合時には対応するキーと点数を確認する。有限対がない frame と、計算が欠落した frame は同じ状態ではない。`time` や反復番号を取得日時として扱わない。
+`compute_pd.py` records the SHA-256 of the exact input bytes, point count, dimensions, homology degree, conventions and Python, NumPy and HomCloud versions in `metadata.json`. Verify the coordinate normalization. Birth and death use radii, not squared radii. Finite pairs and essential births go to separate files.
 
-## 新しい出力先で再計算する
+Distinguish runs, frames and vertices. Check the keys and point counts before joining vertex rows in `trajectory.csv` to frame rows in `summary.csv`. A frame without finite pairs is different from a missing frame. Neither `time` nor an iteration index gives the acquisition date.
 
-各計算は既存 directory を拒否する。上書きして差分更新する方式ではなく、入力・引数・コード版を特定して新しい directory へ全件計算する。訂正入力やパラメータ変更は別の実験版として保持する。入力 hash が等しくても、依存・数値精度・計算条件の一致まで意味しない。
+## Recompute in a fresh directory
 
-同じ入力版の再計算は、有限対や不変条件を許容誤差付きで比較する。出力 directory 名・環境記録・バイナリの byte 一致を論理結果の同値性に一律要求しない。一方、再実行を拒否した既存 directory の保護は、その中の全ファイルの byte が変わらないことで検査する。
+Runs reject existing directories. Identify the inputs, arguments and code revision and recompute the full dataset in a fresh directory. Keep corrections and parameter changes as separate versions. Matching input hashes alone tell you nothing about dependencies, precision or other settings.
 
-## 部分失敗からの復旧
+Compare finite pairs and invariants within tolerances. Equivalent numerical results may have different output paths, environment records or binary encodings. To test overwrite protection specifically, check that every byte in the rejected destination is unchanged.
 
-1. process の終了状態と期待するファイル・frame 数を確認する。directory が存在するだけでは完了と判定しない。
-2. `metadata.json` や `results.json` は後段で書かれるが、全 directory を transaction として確定する仕組みではない。metadata の存在だけで全ファイルの完全性を保証しない。
-3. 失敗 directory は調査用に保持する。欠損 frame に別の実行結果を継ぎ足さず、入力・依存・引数を確認して新しい出力先で再計算する。自動 resume は前提にしない。
-4. 入力 hash、半径規約、finite 値、frame 数・頂点数、対象モデルの不変条件を照合し、読取り側が使う directory を明示する。旧版保護と自動切替え・無停止提供は別の性質である。
+## Recover from a partial run
 
-日常の結果を障害実験に使わず、`.build/analysis-check` の一時領域で確認する。ダッシュボードの読取り成功だけを科学的妥当性や結び目型の証明と扱わない。
+1. Check exit status, expected files and frame counts. A directory alone cannot establish completion.
+2. The runner writes `metadata.json` and `results.json` late in the process. Neither write commits the directory atomically or guarantees file integrity.
+3. Keep incomplete directories for diagnosis. Check inputs, dependencies and arguments, then rerun in a fresh location. Avoid filling gaps from a different run or assuming automatic resume.
+4. Verify input hashes, radius convention, finite values, frame and vertex counts and model invariants. Select the reader's directory explicitly. Preserving old results does not provide automatic switchover or uninterrupted service.
 
-## 検証と理解確認
+Use the temporary area under `.build/analysis-check` for failure tests. Loading a run in the viewer cannot validate the science or certify knot type.
+
+## Verification and interpretation
 
 ```sh
 make format-check
@@ -31,6 +33,6 @@ make check-analysis
 git diff --check
 ```
 
-`scripts/check-analysis.py` の円周上3点の検査は、既知の有限対、入力 hash、既存結果一式の保護、新しい directory への再計算の数値的一致を確認する。大規模実験、電源断、実データの手動復旧を試した証拠ではない。
+The three-point circle test in `scripts/check-analysis.py` checks a known finite pair, input hash, preservation of existing output and agreement after recomputing in a fresh directory. It does not test large studies, power loss or manual recovery of real data.
 
-理解確認では「1行の粒度とキー」「同じ入力版・計算条件の判定」「欠損した出力を完成扱いしない条件」「新しい出力先へ再実行する理由」を説明する。本人の回答を得るまで理解確認済みとは記録しない。
+To check understanding, ask what each row represents, which keys identify it, how to match inputs and settings, what would make a result incomplete and why a rerun needs a fresh destination. Record understanding only after receiving an explanation.

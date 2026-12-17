@@ -1,7 +1,7 @@
-// 使用法: sample-circle N R
-// 半径 R の円周上の等間隔 N 点を、x y の 2 列データとして出力する
-// PH の半径規約を既知例で検査するため、最適化コードから独立させる
-// 最初の点は (R, 0) とし、反時計回りに並べる
+// Usage: sample-circle N R
+// Write N equally spaced points on a circle of radius R in two columns (x y).
+// Keep this PH radius reference independent of the optimizer.
+// Start at (R, 0) and proceed counterclockwise.
 
 #include "knot_energy_flow/build_info.hpp"
 
@@ -33,7 +33,7 @@ namespace
         return EXIT_FAILURE;
     }
 
-} // 名前空間
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -47,7 +47,7 @@ int main(int argc, char *argv[])
         return input_error("both N and R are required.");
     }
 
-    // 標準出力へ点を一つでも書く前に、全引数を検証する
+    // Validate all arguments before writing any points to stdout.
     const std::string_view count_text(argv[1]);
     std::uint64_t count = 0;
     const auto count_result =
@@ -68,7 +68,7 @@ int main(int argc, char *argv[])
         return input_error("R must be a finite positive number.");
     }
 
-    // ロケール非依存で往復変換可能な十進表現を使い、NumPy への入力を安定させる
+    // Use locale-independent round-trip decimals for NumPy.
     std::cout.imbue(std::locale::classic());
     std::cout << std::defaultfloat << std::setprecision(std::numeric_limits<double>::max_digits10);
 

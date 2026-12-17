@@ -1,5 +1,5 @@
-// Eigen で実装した勾配、接空間射影、レトラクション、位相監視を数値検査する
-// 外部テストフレームワークを増やさず、数値計算本体と同じコンパイラ設定で動かす
+// Check gradients, tangent projections, retractions and crossing detection with Eigen.
+// Use the solver's compiler settings without introducing a test framework.
 
 #include "knot_energy_flow/closed_polygon.hpp"
 #include "knot_energy_flow/conjugate_gradient.hpp"
@@ -61,7 +61,7 @@ namespace
         {
             EdgeVector direction(edges.size(), Vec3::Zero());
             double direction_norm_squared = 0.0;
-            // 乱数ではなく決定的な方向を使い、失敗を入力 seed なしで再現できるようにする
+            // A fixed direction lets us reproduce failures without recording a random seed.
             for (std::size_t edge = 0; edge < edges.size(); ++edge)
             {
                 for (Eigen::Index coordinate = 0; coordinate < 3; ++coordinate)
@@ -149,7 +149,7 @@ namespace
             error_squared += (finite_difference - tangent[edge]).squaredNorm();
             tangent_squared += tangent[edge].squaredNorm();
         }
-        // DR_e(0)=id はレトラクションの本質なので、制約残差とは別に一次差分で検査する
+        // Test DR_e(0)=id by finite differences, separately from constraint residuals.
         const double relative_error = std::sqrt(error_squared / tangent_squared);
         if (!std::isfinite(relative_error) || relative_error > 2e-3)
         {
@@ -191,7 +191,8 @@ namespace
         const Eigen::AngleAxisd rotation(0.71, Vec3(1.0, 2.0, -0.5).normalized());
         for (std::size_t index = 0; index < polygon.size(); ++index)
         {
-            // 始点変更、剛体運動、向き反転を同時に加え、除外する自由度を検査する
+            // Combine a cyclic shift, a rigid motion and reversal to test the excluded degrees of
+            // freedom.
             const std::size_t source = (5 + polygon.size() - index) % polygon.size();
             transformed.push_back(rotation * polygon.vertices()[source] + Vec3(3.0, -2.0, 0.4));
         }
@@ -205,7 +206,7 @@ namespace
         return true;
     }
 
-} // 名前空間
+} // namespace
 
 int main()
 {
@@ -218,7 +219,7 @@ int main()
     }
     ClosedPolygon polygon = sample_unit_length_curve_by_arclength(*curve, count);
     const EquilateralPolygonManifold manifold(edge_length);
-    // 勾配検査の前提をそろえるため、実験本体と同じ初期等辺化を適用する
+    // Equalize the initial edges as in the experiment before checking gradients.
     for (std::size_t iteration = 0;
          iteration < 800 && manifold.constraint_error(polygon) > 1e-12 * edge_length; ++iteration)
     {
@@ -257,7 +258,7 @@ int main()
     ProjectedGradientDescent unknot_optimizer(fukuhara_energy, unknot_manifold, topology_guard,
                                               1.0 / 32.0, {.gradient_tolerance = 1e-7});
     const auto unknot_step = unknot_optimizer.advance(unknot);
-    // 正多角形は対称な基準配置なので、丸め誤差を降下失敗と誤判定しない
+    // The regular polygon is symmetric. Roundoff alone need not indicate failed descent.
     if (unknot_step.status != OptimizationStatus::gradient_tolerance || unknot_step.accepted)
     {
         std::cerr << "knot-energy-check: stationary unknot was not detected.\n";
@@ -311,7 +312,7 @@ int main()
         return EXIT_FAILURE;
     }
     const double second_conjugate_initial_energy = scholtes_energy.value(conjugate_polygon);
-    // 二歩目まで進め、初回には使われない勾配履歴とベクトル輸送の経路を検査する
+    // The second step exercises gradient history and vector transport for the first time.
     const auto second_conjugate_step = conjugate_gradient.advance(conjugate_polygon);
     if (!second_conjugate_step.accepted ||
         !(scholtes_energy.value(conjugate_polygon) < second_conjugate_initial_energy) ||
@@ -325,7 +326,8 @@ int main()
     ClosedPolygon annealing_second = scholtes_polygon;
     const phk::flow::OptimizerSettings annealing_settings{
         .random_seed = 1729,
-        // 上昇候補もほぼ確実に受理する高温にし、乱数再現性の検査を棄却で不安定にしない
+        // At high temperature even uphill moves are likely, so rejections rarely affect this seed
+        // check.
         .initial_temperature = 1e30,
         .cooling_rate = 0.9,
         .minimum_temperature = 1e-12,
@@ -337,7 +339,7 @@ int main()
                                        annealing_settings);
     const auto first_annealing_step = first_annealer.advance(annealing_first);
     const auto second_annealing_step = second_annealer.advance(annealing_second);
-    // 同じ seed から同じ提案を生成し、確率的実験にも再現可能な基準を置く
+    // The same seed must reproduce proposals even in a stochastic experiment.
     if (!first_annealing_step.accepted || !second_annealing_step.accepted ||
         annealing_first.max_displacement(annealing_second) > 1e-14 ||
         first_annealing_step.temperature != second_annealing_step.temperature ||
@@ -363,6 +365,7 @@ int main()
         std::cerr << "knot-energy-check: annealing temperature calibration failed.\n";
         return EXIT_FAILURE;
     }
-    std::cout << "Eigen による勾配、接空間、レトラクション、自己交差監視を確認。\n";
+    std::cout << "Checked gradients, tangent projections, retractions and crossing detection with "
+                 "Eigen.\n";
     return EXIT_SUCCESS;
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""追加エネルギー、一般トーラス、grid diagram、外部点列を統合検査する"""
+"""Test additional energies, general torus knots, grid diagrams and external vertices."""
 
 import json
 import subprocess
@@ -14,7 +14,7 @@ RUN_ENERGY_FLOW = PROJECT_ROOT / "analysis/run_knot_energy_flow.py"
 
 
 def run(command: list[str]) -> None:
-    """失敗時に子プロセスの理由を残してコマンドを実行する"""
+    """Retain subprocess diagnostics when a command fails."""
     completed = subprocess.run(command, check=False, capture_output=True, text=True)
     if completed.returncode != 0:
         detail = completed.stderr.strip() or completed.stdout.strip() or "no subprocess output"
@@ -22,12 +22,12 @@ def run(command: list[str]) -> None:
 
 
 def rows(path: Path) -> np.ndarray:
-    """一行のCSVも反復可能な構造化配列として読む"""
+    """Read a single-row CSV as an iterable structured array."""
     return np.atleast_1d(np.genfromtxt(path, delimiter=",", names=True))
 
 
 def check_scholtes_torus_input(work: Path) -> None:
-    """Scholtes の値、メタデータ、変形中の単調減少を独立に確認する"""
+    """Independently verify Scholtes values, metadata and monotone descent."""
     output_dir = work / "scholtes-torus"
     run(
         [
@@ -93,10 +93,10 @@ def check_scholtes_torus_input(work: Path) -> None:
 
 
 def check_external_input(work: Path) -> None:
-    """非対称な外部頂点列を最適化とPH計算の最後まで処理する"""
+    """Run an asymmetric external polygon through optimization and PH."""
     points_path = work / "custom-loop.txt"
     angles = 2.0 * np.pi * np.arange(24) / 24.0
-    # 星形射影で埋め込みを保ち、非対称な周波数で共球退化を避ける
+    # Use a star-shaped projection to preserve embedding and asymmetric frequencies to avoid cospherical ties.
     radial = 2.0 + 0.17 * np.cos(3.0 * angles + 0.23) + 0.11 * np.sin(5.0 * angles + 0.41)
     points = np.column_stack(
         (
@@ -131,7 +131,7 @@ def check_external_input(work: Path) -> None:
 
 
 def check_lattice_alias(work: Path) -> None:
-    """細分した格子初期値に、元の形状と細分係数が記録されることを調べる"""
+    """Verify that a subdivided lattice input retains the source shape and subdivision factor."""
     output_dir = work / "lattice-energy-flow"
     run(
         [
@@ -157,7 +157,7 @@ def check_lattice_alias(work: Path) -> None:
 
 
 def check_stationary_unknot(work: Path) -> None:
-    """平面の自明結び目を、停留・内在 PH・保存まで一貫して確認する"""
+    """Check stationarity, intrinsic PH and saved output for a planar unknot."""
     output_dir = work / "unknot-energy-flow"
     run(
         [
@@ -200,7 +200,7 @@ def check_stationary_unknot(work: Path) -> None:
 
 
 def check_grid_diagram(work: Path) -> None:
-    """公開 grid notation 由来の 6_2 を最適化と PH の最後まで処理する"""
+    """Run grid knot 6_2 from the published notation through optimization and PH."""
     output_dir = work / "grid-energy-flow"
     run(
         [
@@ -228,7 +228,7 @@ def check_grid_diagram(work: Path) -> None:
 
 
 def main() -> None:
-    """一時ディレクトリ内で追加の入力とエネルギーだけを検査する"""
+    """Check additional inputs and energies in a temporary directory."""
     scratch = PROJECT_ROOT / ".build/energy-variant-check"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as temp:
@@ -238,7 +238,9 @@ def main() -> None:
         check_lattice_alias(work)
         check_stationary_unknot(work)
         check_grid_diagram(work)
-    print("Scholtes、一般トーラス、外部点列、停留する自明結び目、格子初期値、grid diagram を確認。")
+    print(
+        "Checked Scholtes energy, torus knots, external vertices, the stationary unknot, lattice inputs and grid diagrams."
+    )
 
 
 if __name__ == "__main__":

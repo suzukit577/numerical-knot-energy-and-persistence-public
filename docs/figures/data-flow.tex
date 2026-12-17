@@ -1,11 +1,11 @@
-% 実装の詳細ではなく、入力から表示までの責務境界を一枚で示す
+% Show how inputs become saved results and plots.
 \documentclass[tikz,border=10pt]{standalone}
 
 \usepackage{fontspec}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 
-% Tectonic の TeX bundle に含まれるフォントを使い、特定 OS の環境へ依存させない
+% Use a font supplied by Tectonic to avoid OS-specific dependencies.
 \setmainfont{HaranoAjiGothic-Medium.otf}[
   BoldFont=HaranoAjiGothic-Bold.otf
 ]
@@ -32,13 +32,13 @@
 
 \begin{document}
 \begin{tikzpicture}[node distance=12mm and 13mm]
-  \node[box, fill=inputblue] (input) {初期形状\\格子・grid・媒介曲線・外部頂点列};
-  \node[box, fill=coregreen, right=of input] (polygon) {C++\\閉等辺多角形へ正規化};
-  \node[box, fill=coregreen, right=of polygon] (flow) {エネルギー変形\\制約回復と型保存監視};
-  \node[box, fill=outputgray, right=of flow] (trajectory) {保存フレーム\\座標・エネルギー・離隔下界};
+  \node[box, fill=inputblue] (input) {Initial shape\\Lattice, grid, curve or vertices};
+  \node[box, fill=coregreen, right=of input] (polygon) {C++\\Closed equilateral polygon};
+  \node[box, fill=coregreen, right=of polygon] (flow) {Energy descent\\Retract and check clearance};
+  \node[box, fill=outputgray, right=of flow] (trajectory) {Saved frames\\Positions, energy, bounds};
 
-  \node[box, fill=analysisgold, below=15mm of trajectory] (analysis) {Python / HomCloud\\幾何照合・点群 PH・指標};
-  \node[box, fill=outputgray, left=of analysis] (report) {静的な図・動画\\ローカル画面};
+  \node[box, fill=analysisgold, below=15mm of trajectory] (analysis) {Python / HomCloud\\Geometry checks, PH, metrics};
+  \node[box, fill=outputgray, left=of analysis] (report) {Figures and video\\Local dashboard};
 
   \draw[flow] (input) -- (polygon);
   \draw[flow] (polygon) -- (flow);
@@ -46,7 +46,7 @@
   \draw[flow] (trajectory) -- (analysis);
   \draw[flow] (analysis) -- (report);
 
-  \node[note, above=3mm of flow] {反復のたびに数値的不変条件を検査};
-  \node[note, below=3mm of report] {表示層では数値計算をやり直さない};
+  \node[note, above=3mm of flow] {Check invariants at every iteration};
+  \node[note, below=3mm of report] {Display saved results without recomputing};
 \end{tikzpicture}
 \end{document}

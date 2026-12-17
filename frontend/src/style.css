@@ -1,4 +1,4 @@
-/* ローカル研究画面の余白、可読性、狭い画面とキーボード操作を整える */
+/* Spacing, typography, narrow layouts and keyboard focus for the local dashboard. */
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;

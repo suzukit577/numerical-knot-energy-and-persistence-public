@@ -1,7 +1,7 @@
 #pragma once
 
-// C++ 実行ファイルのビルド条件を機械可読 JSON として出力する
-// 数値アルゴリズムから切り離し、各 CLI が同じ provenance 契約を使う
+// Write machine-readable JSON describing the C++ build.
+// All CLIs share this provenance format independently of the numerical algorithms.
 
 #if __has_include(<Eigen/Core>)
 #include <Eigen/Core>
@@ -24,7 +24,7 @@ namespace phk::flow
         output << '"';
         for (const char character : value)
         {
-            // 現在のビルド情報は通常 ASCII だが、引用符と制御文字を安全に直列化する
+            // Escape quotes and control characters even though most build strings are ASCII.
             switch (character)
             {
             case '"':
@@ -85,6 +85,6 @@ namespace phk::flow
         write_json_string(output, PHK_BUILD_FLAGS);
         output << "}\n";
     }
-} // 名前空間 phk::flow
+} // namespace phk::flow
 
 #undef PHK_HAS_EIGEN

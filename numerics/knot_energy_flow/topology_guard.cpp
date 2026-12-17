@@ -1,5 +1,5 @@
-// 現在配置と候補配置の直線補間が自己交差集合を避ける十分条件を評価する
-// 結び目型の同定は行わず、最適化器へ採否と数値下界だけを返す
+// Test a sufficient condition for the entire linear interpolation to avoid self-intersection.
+// Return acceptance and a numerical bound without identifying knot type.
 
 #include "topology_guard.hpp"
 
@@ -15,17 +15,17 @@ namespace phk::flow
     {
         const double displacement = current.max_displacement(candidate);
         const double scale = std::max(current.length(), candidate.length());
-        // 距離計算が返す保守的下界に加え、全長に比例する比較余裕を設ける
-        // 全長 1 の既定実験では従来と同じ 1e-12 で、拡大縮小しても意味が変わらない
+        // Add a length-scaled comparison margin to the conservative distance check.
+        // This preserves the original 1e-12 margin at unit length and scales with the input.
         const double margin = 1e-12 * scale;
         const double current_lower_bound = current.clearance_lower_bound();
         const double candidate_lower_bound = candidate.clearance_lower_bound();
-        // 対応する各線分の移動は端点の最大変位以下である。二線分が互いに
-        // 近づく最悪の場合を取り、補間経路全体の離隔を保守的に評価する
+        // Each segment moves at most as far as its most displaced endpoint. Bound clearance
+        // along the whole path by allowing both segments to approach at that rate.
         const double bound = current_lower_bound - 2.0 * displacement;
         return {.accepted = bound > margin && candidate_lower_bound > margin,
                 .clearance_lower_bound = bound,
                 .max_vertex_displacement = displacement};
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

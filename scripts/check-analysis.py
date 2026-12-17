@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C++ 生成、Fukuhara 型変形、HomCloud 解析の接続を検査する"""
+"""Test C++ output, Fukuhara-type descent and HomCloud analysis together."""
 
 import hashlib
 import json
@@ -38,17 +38,17 @@ KNOTS = ("trefoil", "figure-eight")
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
-    """標準出力を検査ログから分離して子プロセスを実行する"""
+    """Run a subprocess with data output separate from diagnostic logs."""
     completed = subprocess.run(command, check=False, capture_output=True, text=True)
     if completed.returncode != 0:
-        # CalledProcessErrorだけでは捕捉したstderrが表示されないため、失敗理由を残す
+        # Retain captured stderr because CalledProcessError alone omits the details.
         detail = completed.stderr.strip() or completed.stdout.strip() or "no subprocess output"
         raise RuntimeError(f"command failed ({completed.returncode}): {detail}")
     return completed
 
 
 def check_circle_reference(work: Path) -> None:
-    """円周上 3 点の既知の 1 次対で、半径規約と上書き防止を検査する"""
+    """Use the known degree-one pair of three points on a circle to check radii and overwrite protection."""
     for index, radius in enumerate((1.0, 2.0)):
         points_path = work / f"circle-{index}.txt"
         with points_path.open("w", encoding="utf-8") as output:
@@ -66,7 +66,7 @@ def check_circle_reference(work: Path) -> None:
         expected = np.array([[radius * math.sin(math.pi / 3.0), radius]])
         np.testing.assert_allclose(pairs, expected, rtol=1e-10, atol=1e-12)
 
-        # 保存済みの科学計算を暗黙に置換しないことも、再現性の契約として検査する
+        # Check that an existing computation cannot be silently replaced.
         previous = {path.name: path.read_bytes() for path in result_dir.iterdir()}
         repeated = subprocess.run(command, check=False, capture_output=True, text=True)
         if (
@@ -92,7 +92,7 @@ def check_circle_reference(work: Path) -> None:
 
 
 def _load_rows(path: Path) -> np.ndarray:
-    """一行の CSV も反復可能な構造化配列として読む"""
+    """Return an iterable structured array even for one row."""
     return np.atleast_1d(
         np.genfromtxt(
             path,
@@ -105,7 +105,7 @@ def _load_rows(path: Path) -> np.ndarray:
 
 
 def check_persistence_metric_edge_cases() -> None:
-    """空図、零寿命対、不正な生成消滅順序を明示的に検査する"""
+    """Test empty diagrams, zero lifetimes and reversed birth–death pairs."""
     pairs = np.array([[0.0, 0.0], [0.0, 2.0]])
     metrics = PersistenceMetrics.compute(pairs, pairs)
     if not math.isfinite(metrics.entropy) or metrics.normalized_entropy != 0.0:
@@ -113,14 +113,14 @@ def check_persistence_metric_edge_cases() -> None:
     if metrics.bottleneck_from_reference != 0.0:
         raise AssertionError("A persistence diagram is not at distance zero from itself.")
     balanced = PersistenceMetrics.compute(np.array([[0.0, 1.0], [2.0, 3.0]]), pairs)
-    # 同じ寿命が 2 本なら確率は (1/2, 1/2) となり、エントロピーは log(2) で最大になる
+    # Two equal lifetimes yield probabilities (1/2, 1/2) and maximum entropy log(2).
     np.testing.assert_allclose(balanced.entropy, np.log(2.0))
     np.testing.assert_allclose(balanced.normalized_entropy, 1.0)
     np.testing.assert_allclose(balanced.total_l2, np.sqrt(2.0))
     empty = np.empty((0, 2))
     nonempty = np.array([[1.0, 3.0], [4.0, 5.0]])
     empty_metrics = PersistenceMetrics.compute(nonempty, empty)
-    # Bottleneck は L-infinity、persim の Wasserstein は L2 を基礎コストに使う
+    # Bottleneck distance uses the maximum norm. The persim Wasserstein cost uses L2.
     np.testing.assert_allclose(empty_metrics.bottleneck_from_reference, 1.0)
     np.testing.assert_allclose(empty_metrics.wasserstein_from_reference, 3.0 / np.sqrt(2.0))
     try:
@@ -132,7 +132,7 @@ def check_persistence_metric_edge_cases() -> None:
 
 
 def check_diagonal_pair_policy() -> None:
-    """格子点群で生じる数 ulp の対角線対だけが除外されることを確認する"""
+    """Check that only diagonal pairs within a few ulps disappear on lattice inputs."""
     almost_diagonal = np.nextafter(0.5, 1.0)
     filtered, discarded = finite_off_diagonal_pairs(
         np.array([[0.5, 0.5], [0.5, almost_diagonal], [0.2, 0.4]])
@@ -149,7 +149,7 @@ def check_diagonal_pair_policy() -> None:
 
 
 def check_independent_segment_reference() -> None:
-    """ほぼ平行な交差線分を Python の有理数参照実装で検査する"""
+    """Test nearly parallel intersecting segments against a rational reference in Python."""
     for count, angle in ((32, 1e-8), (32, 1e-5), (512, 1e-2), (2_000, 1e-1)):
         length = 1.0 / count
         first_start = np.array([-0.5 * length, 0.0, 0.0])
@@ -166,7 +166,7 @@ def check_independent_segment_reference() -> None:
 
 
 def check_cli_validation_parity(work: Path) -> None:
-    """Python と C++ が共通の主要範囲外入力を拒否することを確認する"""
+    """Check common input bounds in both Python and C++."""
     try:
         EnergyFlowConfig(work / "invalid", 15, 2, 1, "scholtes", 2.0)
     except ValueError:
@@ -197,7 +197,7 @@ def check_cli_validation_parity(work: Path) -> None:
 
 
 def check_native_build_info() -> None:
-    """全 CLI が同じ機械可読なビルド情報契約を実装していることを確認する"""
+    """Check that every CLI exposes the same machine-readable build information."""
     required = {"compiler", "cplusplus", "standard_library", "build_flags", "eigen"}
     for binary in NATIVE_BINARIES:
         information = json.loads(_run([str(binary), "--build-info"]).stdout)
@@ -208,7 +208,7 @@ def check_native_build_info() -> None:
 
 
 def check_deformation_dataset(work: Path) -> None:
-    """可逆線形変形のデータ構造と幾何学的不変条件を検査する"""
+    """Check data layout and geometry under an invertible linear map."""
     output_dir = work / "deformation"
     _run(
         [
@@ -238,7 +238,7 @@ def check_deformation_dataset(work: Path) -> None:
 
 
 def check_energy_flow_dataset(work: Path) -> None:
-    """Fukuhara 型エネルギー降下と型保存用の数値的余裕を検査する"""
+    """Check Fukuhara-type descent and numerical clearance along the path."""
     output_dir = work / "energy-flow"
     _run(
         [
@@ -308,7 +308,7 @@ def check_energy_flow_dataset(work: Path) -> None:
 
 
 def check_multistart_dataset(work: Path) -> None:
-    """アンビエント・イソトピーで結ばれた初期値の生成と終端比較を検査する"""
+    """Test ambient-isotopic starting shapes and endpoint comparisons."""
     output_dir = work / "multistart"
     _run(
         [
@@ -360,7 +360,7 @@ def check_multistart_dataset(work: Path) -> None:
 
 
 def check_numerical_study(work: Path) -> None:
-    """最適化法の比較、PH 点数固定、形状間距離を小規模条件で接続検査する"""
+    """Compare methods, fixed PH sample counts and shape distances on small inputs."""
     output_dir = work / "numerical-study"
     _run(
         [
@@ -400,7 +400,7 @@ def check_numerical_study(work: Path) -> None:
 
 
 def main() -> None:
-    """一時ディレクトリ内だけで、小規模な統合検査を実行する"""
+    """Run small integration tests in a temporary directory."""
     scratch = PROJECT_ROOT / ".build/analysis-check"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as temp:
@@ -416,8 +416,8 @@ def main() -> None:
         check_multistart_dataset(work)
         check_numerical_study(work)
     print(
-        "円周の基準値、可逆変形、Fukuhara 型変形、multi-start、"
-        "頂点数・最適化法比較、フレーム別 1 次 PH を確認。"
+        "Checked the reference circle, linear deformation, Fukuhara-type descent, multiple starts, "
+        "resolution, optimizers and degree-one PH at each frame."
     )
 
 

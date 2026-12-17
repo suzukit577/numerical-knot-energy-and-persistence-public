@@ -1,5 +1,5 @@
-// 接空間上の Gaussian 提案、Metropolis 採否、幾何冷却を実装する
-// 乱数 seed を設定へ含め、同じ入力条件からの実験を再現可能にする
+// Implement Gaussian tangent proposals, Metropolis acceptance and geometric cooling.
+// Include the seed in the settings to reproduce runs from the same input.
 
 #include "simulated_annealing.hpp"
 
@@ -30,7 +30,7 @@ namespace phk::flow
     {
         StepResult result;
         calibrate_temperature(polygon, result);
-        // 終了判定を乱数生成より先に置き、停止済み実験で乱数列を余分に消費しない
+        // Check for termination before drawing any more random numbers.
         if (!(temperature_ > settings_.minimum_temperature))
         {
             result.status = OptimizationStatus::temperature_floor;
@@ -53,7 +53,7 @@ namespace phk::flow
             result.temperature = proposal_temperature;
             return result;
         }
-        // 生の Gaussian ノルムを打ち消し、提案幅を辺長に対する比として解釈する
+        // Remove the raw Gaussian scale so proposal width is relative to edge length.
         const double step_size = settings_.annealing_displacement_fraction * edge_length_ / maximum;
 
         ClosedPolygon candidate = polygon;
@@ -74,7 +74,7 @@ namespace phk::flow
                 ++result.guard_checks;
                 ++result.rejected_by_guard;
             }
-            // 位相または制約で棄却された提案も Markov 連鎖の一反復として温度を進める
+            // Count infeasible and unsafe proposals as Markov steps when advancing the temperature.
             cool();
             result.status = OptimizationStatus::running;
             result.step_size = step_size;
@@ -87,7 +87,7 @@ namespace phk::flow
         const double candidate_energy = energy_.value(candidate);
         result.energy_evaluations += 2;
         const double difference = candidate_energy - current_energy;
-        // 降下候補は必ず受理し、上昇候補だけを現在温度に応じて確率的に受理する
+        // Always accept downhill moves. Use the current temperature for uphill acceptance.
         const double acceptance_probability =
             difference <= 0.0 ? 1.0 : std::exp(-difference / proposal_temperature);
         const bool accepted = std::isfinite(candidate_energy) &&
@@ -112,7 +112,7 @@ namespace phk::flow
 
     void SimulatedAnnealing::cool()
     {
-        // 受理回数ではなく提案回数を時刻とし、棄却が多い実験でも温度を確実に下げる
+        // Count proposals so the temperature falls even when many moves are rejected.
         temperature_ =
             std::max(settings_.minimum_temperature, temperature_ * settings_.cooling_rate);
     }
@@ -122,13 +122,14 @@ namespace phk::flow
         EdgeVector ambient(polygon.size(), Vec3::Zero());
         for (Vec3 &value : ambient)
         {
-            // 関数引数の評価順へ乱数列を依存させず、座標順を固定する
+            // Draw coordinates in a fixed order independent of argument evaluation order.
             const double x = standard_normal();
             const double y = standard_normal();
             const double z = standard_normal();
             value = Vec3(x, y, z);
         }
-        // 独立 Gaussian 提案を接空間へ射影し、閉路と各辺長の一次条件を同時に満たす
+        // Project independent Gaussian samples to satisfy closure and length constraints to first
+        // order.
         return manifold_.project_tangent(polygon, ambient, direction);
     }
 
@@ -188,7 +189,7 @@ namespace phk::flow
         }
         if (differences.empty())
         {
-            // 予備提案が全て不正な場合は、明示された絶対温度を fallback とする
+            // Use the configured absolute temperature if all pilot proposals fail.
             return;
         }
         const std::size_t upper_index = differences.size() / 2;
@@ -197,7 +198,7 @@ namespace phk::flow
         double median = *upper;
         if (differences.size() % 2 == 0)
         {
-            // 偶数標本では中央二値を平均し、設定名どおり通常の中央値を温度尺度に使う
+            // For an even sample count, average the middle values to obtain the usual median.
             const auto lower = std::max_element(differences.begin(), upper);
             median = 0.5 * (*lower + *upper);
         }
@@ -210,8 +211,8 @@ namespace phk::flow
 
     double SimulatedAnnealing::uniform_unit()
     {
-        // mt19937_64 の上位 53 bit を直接 double の [0, 1) へ写し、
-        // std::uniform_real_distribution の標準ライブラリ依存を避ける
+        // Map the upper 53 bits of mt19937_64 directly to a double in [0, 1)
+        // to avoid library-specific behavior of std::uniform_real_distribution.
         constexpr double inverse_two_to_53 = 0x1.0p-53;
         return static_cast<double>(generator_() >> 11U) * inverse_two_to_53;
     }
@@ -223,7 +224,7 @@ namespace phk::flow
             has_spare_normal_ = false;
             return spare_normal_;
         }
-        // 1-u は (0, 1] なので log(0) を作らず、Box–Muller の座標順を固定できる
+        // Since 1-u lies in (0, 1], Box–Muller avoids log(0) with a fixed coordinate order.
         const double radius = std::sqrt(-2.0 * std::log(1.0 - uniform_unit()));
         const double angle = 2.0 * std::numbers::pi_v<double> * uniform_unit();
         spare_normal_ = radius * std::sin(angle);
@@ -231,4 +232,4 @@ namespace phk::flow
         return radius * std::cos(angle);
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

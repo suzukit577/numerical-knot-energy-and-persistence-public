@@ -1,7 +1,7 @@
 #pragma once
 
-// 接空間上の確率的提案と温度スケジュールを持つ焼きなまし法を定義する
-// 制約回復と型監視は他の最適化法と同じ安全境界を共有する
+// Define annealing with tangent proposals and a temperature schedule.
+// Use the same constraint and crossing checks as the other optimizers.
 
 #include "optimizer.hpp"
 
@@ -28,11 +28,11 @@ namespace phk::flow
         double standard_normal();
 
         std::mt19937_64 generator_;
-        // Box–Muller の 2 個目を保存し、生成ビットを無駄にしない
+        // Cache the second Box–Muller draw to reuse the generated bits.
         bool has_spare_normal_ = false;
         double spare_normal_ = 0.0;
         double temperature_;
         bool temperature_calibrated_ = false;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

@@ -1,4 +1,4 @@
-"""表示用 JSON 契約と選択値の検証を所有し、HTTP と描画から独立させる"""
+"""Define the JSON view contract and validate selections independently of HTTP and rendering."""
 
 import json
 import math
@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class Control(BaseModel):
-    """サーバーが許可する選択肢と現在値を公開する"""
+    """Expose the choices allowed by the server and the current value."""
 
     key: str
     label: str
@@ -23,7 +23,7 @@ class Control(BaseModel):
 
 
 class Block(BaseModel):
-    """図、数表、説明を HTML ではなく JSON として渡す"""
+    """Send plots, tables and prose as structured JSON."""
 
     model_config = ConfigDict(extra="forbid")
     kind: Literal["heading", "text", "notice", "metric", "figure", "table", "details"]
@@ -38,7 +38,7 @@ class Block(BaseModel):
 
 
 class ViewResponse(BaseModel):
-    """画面と API の共通契約を OpenAPI へ公開する"""
+    """Publish the shared view contract in OpenAPI."""
 
     version: Literal[1] = 1
     title: str
@@ -47,11 +47,11 @@ class ViewResponse(BaseModel):
 
 
 class InvalidSelection(ValueError):
-    """利用者が指定した選択値の契約違反を表す"""
+    """Signal a selection that violates the view contract."""
 
 
 class Page:
-    """選択を検証し、一画面分の表示モデルを組み立てる"""
+    """Validate selections and assemble one view."""
 
     def __init__(self, title: str, selection: dict[str, str]):
         self.title = title
@@ -60,16 +60,16 @@ class Page:
         self.blocks: list[Block] = []
 
     def select(self, label, options, *, key=None, index=0, value=None, format_func=str):
-        """表示候補に含まれる値だけをデータ読込へ渡す"""
+        """Pass only listed options to the data reader."""
         options = list(options)
         if not options:
-            raise ValueError("表示できる選択肢がありません")
+            raise ValueError("No options are available.")
         key = key or label
         default = value if value in options else options[index]
         requested = self.selection.get(key, str(default))
         matching = [option for option in options if str(option) == requested]
         if not matching:
-            raise InvalidSelection(f"{label}の選択値が範囲外です")
+            raise InvalidSelection(f"Invalid selection for {label}.")
         self.controls.append(
             Control(
                 key=key,
@@ -84,14 +84,14 @@ class Page:
         return matching[0]
 
     def range(self, label, minimum, maximum, value, *, step, key=None):
-        """有限な範囲内の数値だけを図のフィルターへ渡す"""
+        """Pass only finite values within the allowed range to plot filters."""
         key = key or label
         try:
             selected = float(self.selection.get(key, value))
         except ValueError as error:
-            raise InvalidSelection(f"{label}は数値で指定してください") from error
+            raise InvalidSelection(f"Enter a number for {label}.") from error
         if not math.isfinite(selected) or not minimum <= selected <= maximum:
-            raise InvalidSelection(f"{label}が範囲外です")
+            raise InvalidSelection(f"Value out of range for {label}.")
         self.controls.append(
             Control(
                 key=key,
@@ -106,34 +106,34 @@ class Page:
         return selected
 
     def heading(self, text):
-        """画面内の見出しを追加する"""
+        """Add a heading within the view."""
         self.blocks.append(Block(kind="heading", text=text.lstrip("# ")))
 
     def text(self, text):
-        """根拠と限界の説明を保持する"""
+        """Describe the evidence and its limitations."""
         self.blocks.append(Block(kind="text", text=str(text)))
 
     def notice(self, text, tone="info"):
-        """条件と警告を色に依存しない文章として渡す"""
+        """Explain conditions and warnings in text so they do not depend on color."""
         self.blocks.append(Block(kind="notice", text=text, tone=tone))
 
     def metric(self, label, value, *, delta=None):
-        """表示済みの精度と差分をそのまま保持する"""
+        """Keep the displayed precision and the change from the baseline."""
         self.blocks.append(Block(kind="metric", text=label, value=str(value), delta=delta))
 
     def figure(self, figure):
-        """既存の Plotly 図と全フレームを JSON 化する"""
+        """Serialize a Plotly figure and all its frames."""
         self.blocks.append(Block(kind="figure", figure=json.loads(figure.to_json())))
 
     def table(self, frame: pd.DataFrame):
-        """HTML を含めず、欠損を null とした数表を渡す"""
-        # 小数固定桁で JSON 化すると短寿命点の有効桁を失うため、数値をそのまま渡す
+        """Send plain values and encode missing entries as null."""
+        # Fixed decimal places would lose significant digits for short-lived features.
         rows = frame.astype(object).where(pd.notna(frame), None).to_numpy().tolist()
         self.blocks.append(Block(kind="table", columns=list(map(str, frame.columns)), rows=rows))
 
     @contextmanager
     def details(self, title):
-        """補足表を折り畳み領域へまとめる"""
+        """Group supplementary tables in a collapsible section."""
         parent = self.blocks
         self.blocks = []
         try:
@@ -144,8 +144,8 @@ class Page:
             self.blocks.append(Block(kind="details", text=title, children=children))
 
     def response(self):
-        """未知のパラメーターを拒否して表示契約を確定する"""
+        """Reject any unrecognized parameters before returning the view."""
         allowed = {control.key for control in self.controls}
         if set(self.selection) - allowed:
-            raise InvalidSelection("この画面には存在しない選択項目です")
+            raise InvalidSelection("Unknown parameter for this view.")
         return ViewResponse(title=self.title, controls=self.controls, blocks=self.blocks)

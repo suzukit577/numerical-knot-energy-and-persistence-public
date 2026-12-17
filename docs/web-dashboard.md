@@ -1,58 +1,61 @@
-# ローカル Web ダッシュボード
+# Local dashboard
 
-## 目的と完了条件
+[日本語](ja/web-dashboard.md) · [Documentation](README.md)
 
-保存済み実験を読み、形状と PH の同期フレーム、時系列指標、数表、数理上の条件と限界を表示する。
-画面は React・TypeScript、読込と図の構成は FastAPI・Python、図は既存の Plotly 関数が担当する。
-数値計算、HomCloud の再実行、CSV／JSON の変更、データのアップロードは行わない。
+## What the viewer shows
 
-## 起動と保存先
+Browse saved shapes alongside the corresponding persistence diagrams, histories, tables, assumptions and limitations.
+React and TypeScript render the interface. FastAPI and Python load data and build figures using the existing Plotly functions.
+The viewer never reruns the solver or HomCloud, changes CSV or JSON files, or uploads data.
 
-Node.js 22.12 以上と npm を使用する。
-`make dashboard` はロック済み Python 依存、`npm ci --ignore-scripts`、型検査とビルドを実行し、`http://127.0.0.1:8501` で UI と API を同じ origin から配信する。
-ポートは `DASHBOARD_PORT`、入力は既存の `DEFORMATION_DATA` と `ENERGY_FLOW_DATA` で指定する。
-既定では同梱した `examples/` の結果を使う。
-保存先を変更する場合は起動オプションを変えて再起動する。
-従来のサイドバーによる任意パス入力は廃止し、ブラウザーから読取範囲を拡大できないようにした。
-データ不足・破損は画面ごとに表示し、別の画面へ切り替えられる。
+## Startup and data directories
 
-## API と表示の契約
+Install Node.js 22.12 or later and npm.
+`make dashboard` installs locked Python dependencies, runs `npm ci --ignore-scripts`, checks types and builds the interface. Both UI and API use `http://127.0.0.1:8501`.
+Set `DASHBOARD_PORT` for the port and `DEFORMATION_DATA` and `ENERGY_FLOW_DATA` for input directories.
+The default directories contain the bundled results in `examples/`.
+Change the startup settings and restart to switch directories.
+The former path field has been removed so the browser cannot expand the read scope.
+Missing or damaged files affect only their view. You can still switch to another experiment.
 
-| 入口 | 入力 | 応答 |
+## API and display
+
+| Endpoint | Input | Response |
 | --- | --- | --- |
-| `GET /api/catalog` | なし | 画面 ID、名称、入力データの存在 |
-| `GET /api/views/{view_id}` | 画面に列挙された選択キーと値 | version 1、名称、選択候補、説明・指標・Plotly 図・数表 |
-| `GET /openapi.json` | なし | `ViewResponse`、`Control`、`Block` の schema |
+| `GET /api/catalog` | None | View IDs, names and data availability |
+| `GET /api/views/{view_id}` | Keys and choices listed by the view | Version 1, title, controls, descriptions, metrics, Plotly figures and tables |
+| `GET /openapi.json` | None | Schemas for `ViewResponse`, `Control` and `Block` |
 
-画面 ID が未知なら 404、選択候補外・未知キー・重複キー・範囲外の値は 422、データ不足・破損は 409 とする。
-エラー応答へ絶対パスや例外の内部情報は含めない。
-図のフレーム、半径座標、計測値の精度、条件付きの保証は既存の生成関数と説明を維持する。
-説明と数表を HTML として解釈しない。
-PH の小さい非零値を表示上のゼロへ丸めず、欠損は別表示にする。
-再生は利用者の明示操作で開始し、キーボードでも操作できる native range input から保存フレームを選ぶ。
+The API returns 404 for an unknown view, 422 for unknown or duplicate keys and invalid or out-of-range choices, and 409 for missing or damaged data.
+Error responses omit absolute paths and internal exception details.
+The original figure functions preserve frame order, radius coordinates, measurement precision and the qualifications on numerical claims.
+The viewer renders descriptions and table values as text.
+Small nonzero PH values remain distinct from zero and missing values.
+Playback starts only on request. A native range control supports keyboard navigation through stored frames.
 
-## 責務と依存方向
+## Responsibilities and dependencies
 
-`frontend/src/main.tsx` でアプリを起動する。`App.tsx` は画面の選択、フォーム、非同期の読み込みと HTML の表示を、`Chart.tsx` は Plotly のグラフの生成・破棄とフレーム操作を担当する。
-`frontend/src/types.ts` は API の表示契約と数値表示を定める。
-`dashboard/app.py` では、起動時にルートを登録し、HTTP リクエストの処理、エラーの変換、静的ファイルの配信を行う。
-`presentation.py` は複数の実験画面で使う表示モデルと選択値の検証、既存の `*_view*.py` は実験固有の説明と図の構成を担当する。
-`data_access.py` と図生成関数は表示用 API から利用する。数値計算側から HTTP や React へ依存しない。
+`frontend/src/main.tsx` starts the app. `App.tsx` handles navigation, filters, asynchronous requests and HTML. `Chart.tsx` creates and disposes of Plotly graphs and controls frame changes.
+`frontend/src/types.ts` defines the view contract and formats numbers.
+`dashboard/app.py` registers data roots at startup, handles requests, maps errors and serves static files.
+`presentation.py` shares view models and selection validation. The `*_view*.py` modules compose experiment-specific explanations and plots.
+The presentation API calls `data_access.py` and the plot functions. The numerical code has no dependency on HTTP or React.
 
-構造判断は、数値計算・保存形式・図生成を `KEEP / NO_CHANGE`、従来の画面実行を API と UI へ `SPLIT / RESTRUCTURE_NOW` とする。
-保存形式が永続化の正本なので、表示のためだけに DB は追加しない。
+The UI migration retained the solver, file formats and plot generation (`KEEP / NO_CHANGE`) and separated the old viewer into API and UI (`SPLIT / RESTRUCTURE_NOW`).
+Saved files remain authoritative, so the viewer needs no database.
 
-## ローカル実行の境界
+## Local access
 
-待受は `127.0.0.1` のみとし、Host とブラウザーの Origin／Fetch Metadata を検証する。
-CORS を許可せず、入力パスは起動時に固定する。外部スクリプトを読み込む既定の `/docs` ・ `/redoc` は無効にし、OpenAPI JSON は保持する。実験ラベルとファイルのシンボリックリンクを解決した後も、登録ルート外を読まない。
-レスポンスをキャッシュせず、計測データを外部へ送信する機能を追加しない。
-同じ PC を使う人を識別・認証する機能はない。この構成は共有環境や外部ホスティングには適さない。
+Listen only on `127.0.0.1` and validate Host, browser Origin and Fetch Metadata.
+CORS is disabled. Data roots are fixed at startup. The default `/docs` and `/redoc` pages load external scripts and are disabled. OpenAPI JSON remains available. Even after resolving symlinks in labels and files, reads must stay within a registered root.
+Responses are not cached. The viewer has no feature to transmit measurements externally.
+The server cannot identify or authenticate people sharing a computer. Use it only on a trusted local machine.
 
-## 検証
+## Verification
 
-`make check-dashboard` は型検査、フロントエンドの回帰テストとビルド、API を通した全画面・選択候補・追跡表の検査、入力不備、Host／Origin、パストラバーサルとシンボリックリンクの拒否を確認する。
-API テストは待受ソケットを開かず、保存済みデータを使う。
-UI 変更時はブラウザーで画面切替、条件更新、フレーム選択、再生停止、表、狭い画面、キーボード操作を確認する。
-依存更新時は `npm --prefix frontend audit` と既存の Python security 検証を行う。
-`frontend/dist/` と `frontend/node_modules/` は再生成物として Git 管理しない。
+`make check-dashboard` checks types, frontend tests and builds, all API views, options and tracking tables, invalid input, Host and Origin checks, path traversal and symlink rejection.
+API tests use saved data without opening a listening socket.
+After UI changes, test navigation, filter updates, frame selection, play and pause, tables, narrow screens and keyboard controls in a browser.
+Switch views while a graph is resizing. A detached or hidden plot should receive no resize request. Check that visible plots still resize.
+When dependencies change, run `npm --prefix frontend audit` and the existing Python security checks.
+Keep generated `frontend/dist/` and `frontend/node_modules/` out of Git.

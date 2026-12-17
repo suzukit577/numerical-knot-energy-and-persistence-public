@@ -1,7 +1,7 @@
 #pragma once
 
-// 公開仕様に基づく Fukuhara 型の頂点対エネルギーと辺座標勾配
-// 尺度固定と閉等辺制約はこのクラスへ含めない
+// Define the Fukuhara-type vertex energy and edge gradient from the published specification.
+// Enforce scale, closure and equal edge lengths separately.
 
 #include "differentiable_energy.hpp"
 
@@ -13,7 +13,7 @@ namespace phk::flow
     class FukuharaEnergy final : public DifferentiableEnergy
     {
       public:
-        // E_{N,a} = (1/a) sum_{i<j} |v_i-v_j|^{-a} を用いる
+        // Use E_{N,a} = (1/a) sum_{i<j} |v_i-v_j|^{-a}.
         explicit FukuharaEnergy(double exponent);
 
         double value(const ClosedPolygon &polygon) const override;
@@ -24,4 +24,4 @@ namespace phk::flow
         double exponent_;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

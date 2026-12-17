@@ -1,2 +1,2 @@
-# 再生成する表をOSに依存しない差分に保つ。
+# Keep regenerated table diffs independent of the operating system.
 *.csv text eol=lf

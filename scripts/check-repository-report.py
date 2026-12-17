@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""追跡中の Markdown と SVG を一時生成結果と比較する
+"""Compare tracked Markdown and SVG files with a fresh build.
 
-GIF と MP4 は encoder 依存のバイト差があるため対象外とする
+Exclude GIF and MP4 because encoders may emit different bytes.
 """
 
 import difflib
@@ -15,13 +15,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GENERATED_FILES = (
     Path("README.md"),
     Path("docs/numerical-results.md"),
+    Path("docs/ja/README.md"),
+    Path("docs/ja/numerical-results.md"),
     Path("docs/assets/energy-ph-comparison.svg"),
     Path("docs/assets/multistart-comparison.svg"),
 )
 
 
 def main() -> None:
-    """一時ディレクトリで再生成し、古い追跡ファイルを拒否する"""
+    """Regenerate in a temporary directory and reject stale tracked outputs."""
     with tempfile.TemporaryDirectory(prefix="knot-report-") as temporary:
         root = Path(temporary)
         generated_docs = root / "docs"
@@ -47,7 +49,7 @@ def main() -> None:
             if expected.read_bytes() == actual.read_bytes():
                 continue
             stale.append(str(relative))
-            # 最初の差分を表示し、再生成が必要な理由を CI から追えるようにする
+            # Show the first differences in CI so maintainers can see why a rebuild is needed.
             difference = difflib.unified_diff(
                 expected.read_text(encoding="utf-8").splitlines(),
                 actual.read_text(encoding="utf-8").splitlines(),
@@ -58,7 +60,7 @@ def main() -> None:
             print("\n".join(list(difference)[:80]))
         if stale:
             raise SystemExit(f"stale repository report files: {', '.join(stale)}")
-    print("追跡中の Markdown と SVG は同梱データと一致している")
+    print("Both reports, README summaries and SVG figures match the bundled data.")
 
 
 if __name__ == "__main__":

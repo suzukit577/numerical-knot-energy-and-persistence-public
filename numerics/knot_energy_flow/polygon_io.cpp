@@ -1,5 +1,5 @@
-// 外部頂点列の構文と最小限の幾何条件だけを検査する
-// 頂点順序の推定、尺度正規化、等辺化は行わず、入力の意味を暗黙に変えない
+// Check external vertex syntax and basic geometric conditions.
+// Keep vertex order, scale and edge lengths as supplied.
 
 #include "polygon_io.hpp"
 
@@ -29,7 +29,7 @@ namespace phk::flow
             {
                 line.erase(comment);
             }
-            // NumPy の空白区切りと一般的な CSV の双方を、同じ 3 列入力へ正規化する
+            // Parse both NumPy whitespace and CSV as three-column input.
             std::replace(line.begin(), line.end(), ',', ' ');
             std::istringstream row(line);
             row.imbue(std::locale::classic());
@@ -67,8 +67,8 @@ namespace phk::flow
         {
             const Vec3 &current = vertices[i];
             const Vec3 &next = vertices[(i + 1) % vertices.size()];
-            // 閉路は最後の点と最初の点を自動で結ぶ。先頭点を末尾に重ねた入力も
-            // 長さ 0 の辺を作るため、ここで拒否する
+            // Closure automatically joins the last point to the first. Repeating the first
+            // point at the end would create a zero-length edge, so reject it.
             if ((next - current).squaredNorm() <= 1e-30)
             {
                 error = "consecutive vertices must be distinct; do not repeat the first vertex";
@@ -78,4 +78,4 @@ namespace phk::flow
         return ClosedPolygon(std::move(vertices));
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

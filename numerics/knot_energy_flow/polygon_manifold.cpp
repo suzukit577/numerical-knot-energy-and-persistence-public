@@ -1,5 +1,5 @@
-// 閉等辺制約の接空間射影、局所レトラクション、初期等辺化を実装する
-// 目的関数と受理規則を含めず、制約残差を単独で検査できる境界を保つ
+// Project onto the tangent space, retract locally and equalize edges initially.
+// Keeping objectives and acceptance rules separate makes residuals independently testable.
 
 #include "polygon_manifold.hpp"
 
@@ -16,8 +16,8 @@ namespace
                           const phk::flow::Vec3 &multiplier, phk::flow::EdgeVector &projected_edges,
                           phk::flow::Vec3 &closure_residual, Eigen::Matrix3d &jacobian)
     {
-        // 各試行辺 a_i を ell(a_i-lambda)/|a_i-lambda| へ写し、その総和を閉路残差とする
-        // lambda は全辺で共有する 3 次元乗数なので、辺数によらず小さい Newton 系で解ける
+        // Map trial edges to ell(a_i-lambda)/|a_i-lambda| and sum them for the closure residual.
+        // One shared 3D multiplier keeps the Newton system small for any edge count.
         projected_edges.resize(trial_edges.size());
         closure_residual = phk::flow::Vec3::Zero();
         jacobian = Eigen::Matrix3d::Zero();
@@ -32,13 +32,14 @@ namespace
             const phk::flow::Vec3 unit = shifted / norm;
             projected_edges[i] = edge_length * unit;
             closure_residual += projected_edges[i];
-            // multiplier に関する微分。3 次元系だけを解けば全辺の閉路条件を回復できる
+            // Differentiate with respect to the multiplier. A 3D solve restores closure for all
+            // edges.
             jacobian -=
                 (edge_length / norm) * (Eigen::Matrix3d::Identity() - unit * unit.transpose());
         }
         return closure_residual.allFinite() && jacobian.allFinite();
     }
-} // 名前空間
+} // namespace
 
 namespace phk::flow
 {
@@ -57,7 +58,7 @@ namespace phk::flow
             return false;
         }
         const EdgeVector edges = polygon.edges();
-        // 各辺方向の法成分を除いた後も総和が 0 になるよう、共通乗数を解く
+        // Solve for the common multiplier so removing edge-normal components leaves a zero sum.
         Eigen::Matrix3d multiplier_matrix =
             static_cast<double>(polygon.size()) * Eigen::Matrix3d::Identity();
         Vec3 right_hand_side = Vec3::Zero();
@@ -73,8 +74,8 @@ namespace phk::flow
             right_hand_side += (Eigen::Matrix3d::Identity() - normal) * ambient[i];
         }
 
-        // 非共線配置では乗数系が正則である。FullPivLUで特異な配置を明示的に拒否し、
-        // 不定な射影をそのまま最適化へ渡さない
+        // The system is regular for noncollinear configurations. FullPivLU rejects singular cases
+        // before an indeterminate projection reaches the optimizer.
         const Eigen::FullPivLU<Eigen::Matrix3d> decomposition(multiplier_matrix);
         if (!decomposition.isInvertible())
         {
@@ -106,25 +107,25 @@ namespace phk::flow
         }
         if (step_size == 0.0)
         {
-            // R_e(0)=e を数値的にも厳密にし、不要な Newton 誤差を混入させない
+            // Keep R_e(0)=e exact in floating point by avoiding a needless Newton solve.
             candidate = polygon;
             return true;
         }
         EdgeVector trial_edges = polygon.edges();
         for (std::size_t i = 0; i < trial_edges.size(); ++i)
         {
-            // 接方向でも有限歩では制約面から外れるため、この後で同時制約へ戻す
+            // A finite tangent step can leave the manifold. Restore both constraints below.
             trial_edges[i] += step_size * direction[i];
         }
 
-        // 0 は元の多角形を通る局所解の枝に対応し、小さい歩幅で連続な解を選びやすい
+        // Zero selects the local branch through the original polygon for sufficiently small steps.
         Vec3 multiplier = Vec3::Zero();
         EdgeVector projected_edges;
         Vec3 residual = Vec3::Zero();
         Eigen::Matrix3d jacobian = Eigen::Matrix3d::Zero();
         constexpr std::size_t max_newton_iterations = 32;
         constexpr std::size_t max_damping_attempts = 20;
-        // 無次元の相対精度として扱えるよう、閉路許容誤差を辺長で尺度化する
+        // Scale closure tolerance by edge length for a dimensionless relative precision.
         const double tolerance = 1e-12 * edge_length_;
         for (std::size_t iteration = 0; iteration < max_newton_iterations; ++iteration)
         {
@@ -140,7 +141,7 @@ namespace phk::flow
             if (residual.norm() <= tolerance)
             {
                 candidate = ClosedPolygon::from_edges(projected_edges);
-                // 頂点への再構成後にも辺長と閉路の双方が保たれたことを独立に確認する
+                // Check both length and closure again after reconstructing vertices.
                 return constraint_error(candidate) <= 2.0 * tolerance;
             }
 
@@ -149,14 +150,14 @@ namespace phk::flow
             {
                 return false;
             }
-            // J delta = -F を解く符号規約で、closure_residual を 0 へ近づける
+            // Solve J delta = -F to drive closure_residual toward zero.
             const Vec3 newton_step = decomposition.solve(-residual);
             if (!newton_step.allFinite())
             {
                 return false;
             }
 
-            // 大きい候補でも残差が確実に減るよう Newton step だけを減衰する
+            // Damp the Newton step until the residual decreases, even for large trials.
             const double current_norm = residual.norm();
             bool improved = false;
             double damping = 1.0;
@@ -186,14 +187,14 @@ namespace phk::flow
 
     double EquilateralPolygonManifold::constraint_error(const ClosedPolygon &polygon) const
     {
-        // 閉路は ClosedPolygon の構築で満たすため、ここでは最大辺長誤差を代表残差とする
+        // ClosedPolygon enforces closure by construction. Use maximum edge length error here.
         return polygon.max_edge_error(edge_length_);
     }
 
     bool EquilateralPolygonManifold::improve_feasibility(const ClosedPolygon &polygon,
                                                          ClosedPolygon &candidate) const
     {
-        // 初期化は大域的な補正が必要なので、局所レトラクションと別の反復写像を使う
+        // Large initial corrections require a different iteration from the local retraction.
         EdgeVector edges = polygon.edges();
         if (!project_constraints_once(edges))
         {
@@ -210,8 +211,8 @@ namespace phk::flow
 
     bool EquilateralPolygonManifold::project_constraints_once(EdgeVector &edges) const
     {
-        // 辺長球面と閉路のアフィン部分空間へ交互に移す
-        // これは初期値専用であり、最適化中は一次条件を持つレトラクションを使う
+        // Alternate between the edge length spheres and the affine closure subspace.
+        // Use this only for initialization. Optimization needs a first-order retraction.
         for (Vec3 &edge : edges)
         {
             const double norm = edge.norm();
@@ -234,4 +235,4 @@ namespace phk::flow
         return true;
     }
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

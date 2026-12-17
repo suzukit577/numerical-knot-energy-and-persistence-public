@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GitHub で数式が崩れやすい Markdown 表記を検出する"""
+"""Detect Markdown that can break mathematical expressions on GitHub."""
 
 import re
 from pathlib import Path
@@ -20,7 +20,7 @@ FORBIDDEN_GITHUB_MACROS = (r"\operatorname",)
 
 
 def markdown_files() -> list[Path]:
-    """公開文書として検査するMarkdownを安定した順序で返す"""
+    """List public Markdown files in a stable order."""
     paths: list[Path] = []
     for root in MARKDOWN_ROOTS:
         if root.is_file():
@@ -31,15 +31,15 @@ def markdown_files() -> list[Path]:
 
 
 def mask_inline_code(line: str) -> str:
-    """コード例の中にある数式記法を本文の数式として数えない"""
+    """Exclude math notation inside inline code from prose checks."""
     return INLINE_CODE.sub(lambda match: " " * len(match.group(0)), line)
 
 
 def check_tex_source(source: str, location: str) -> list[str]:
-    """GitHub の MathJax へ安全に渡せない TeX 表記を検出する"""
+    """Detect unsupported TeX syntax in GitHub's math renderer."""
     violations: list[str] = []
 
-    # 生の不等号は Markdown の HTML 解釈を通ると式を壊すため、TeX の比較記号に限定する
+    # Require TeX inequalities because Markdown can interpret raw angle brackets as HTML.
     if "<" in source or ">" in source:
         violations.append(f"{location}: use \\lt or \\gt instead of raw angle brackets in math")
 
@@ -47,7 +47,7 @@ def check_tex_source(source: str, location: str) -> list[str]:
         if macro in source:
             violations.append(f"{location}: GitHub math renderer does not allow {macro}")
 
-    # リテラルの \{ と \} は区切りではないため、グループ用の波括弧だけを数える
+    # Ignore escaped braces when counting TeX groups.
     opening = len(re.findall(r"(?<!\\)\{", source))
     closing = len(re.findall(r"(?<!\\)\}", source))
     if opening != closing:
@@ -56,7 +56,7 @@ def check_tex_source(source: str, location: str) -> list[str]:
 
 
 def check_inline_math_boundaries(line: str, location: str) -> list[str]:
-    """インライン数式と日本語本文の境界を GitHub 向け規約で検査する"""
+    """Check boundaries between Japanese text and inline math."""
     violations: list[str] = []
     masked = mask_inline_code(line)
     for match in INLINE_MATH.finditer(masked):
@@ -69,7 +69,7 @@ def check_inline_math_boundaries(line: str, location: str) -> list[str]:
         if re.match(f"[{CJK}]", before) or re.match(f"[{CJK}]", after):
             violations.append(f"{location}: add a half-width space around inline math")
 
-        # 数式境界の表記を一意にするリポジトリ規約として、本文側は ASCII に統一する
+        # Apply the repository's ASCII punctuation convention around inline formulas.
         near_before = before_index - 1 if before == " " else before_index
         near_after = after_index + 1 if after == " " else after_index
         if near_before >= 0 and masked[near_before] in JAPANESE_PUNCTUATION:
@@ -91,7 +91,7 @@ def check_inline_math_boundaries(line: str, location: str) -> list[str]:
 
 
 def check_display_math(lines: list[str], start: int, end: int, location: str) -> list[str]:
-    """独立数式が空でなく、Markdown と TeX の境界が閉じているか調べる"""
+    """Require nonempty display math and check the surrounding fences."""
     violations: list[str] = []
     body = "\n".join(lines[start + 1 : end])
     if not body.strip():
@@ -107,7 +107,7 @@ def check_display_math(lines: list[str], start: int, end: int, location: str) ->
 
 
 def main() -> int:
-    """区切りと周辺空白を位置付きで報告し、違反時だけ失敗する"""
+    """Report delimiter and spacing errors by location and fail only for violations."""
     violations: list[str] = []
     for path in markdown_files():
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -139,7 +139,7 @@ def main() -> int:
             location = f"{relative}:{line_number}"
             violations.extend(check_inline_math_boundaries(line, location))
 
-            # コード境界も読みやすさのため検査するが、コード中の数式例は上で除外している
+            # Check code boundaries for readability after excluding examples from math parsing.
             for match in INLINE_CODE.finditer(line):
                 before = line[match.start() - 1] if match.start() else ""
                 after = line[match.end()] if match.end() < len(line) else ""

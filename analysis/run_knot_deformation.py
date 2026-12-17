@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""解析的に可逆な変形を生成し、各フレームの 1 次 PH と幾何量を保存する
+"""Generate an invertible deformation and save degree-one PH and geometry per frame.
 
-エネルギー降下は扱わず、正の行列式をもつ線形写像による比較用データだけを作る
+Use positive-determinant linear maps for this comparison without running energy descent.
 """
 
 import argparse
@@ -22,7 +22,7 @@ COMPUTE_PD = PROJECT_ROOT / "analysis/compute_pd.py"
 
 
 class DeformationRunner:
-    """可逆変形、フレーム別 PH、結果の直列化を統括する"""
+    """Coordinate the linear map, framewise PH and serialization."""
 
     def __init__(self, output_dir: Path, count: int, frames: int) -> None:
         self.output_dir = output_dir.resolve()
@@ -30,8 +30,8 @@ class DeformationRunner:
         self.frames = frames
 
     def run(self) -> None:
-        # 一つの変形データセットを不可分な科学計算として扱い、異なるパラメータの
-        # フレームが暗黙に混ざらないよう出力先の再利用を拒否する
+        # Treat a dataset as one computation. A fresh output directory prevents accidental
+        # mixing of frames generated with different settings.
         self.output_dir.mkdir(parents=True, exist_ok=False)
         results = [self.run_knot(knot) for knot in ("trefoil", "figure-eight")]
         metadata = {
@@ -50,7 +50,7 @@ class DeformationRunner:
         )
 
     def run_knot(self, knot: str) -> dict:
-        """指定した一つの媒介曲線を、幾何と PH の同じフレーム番号へそろえる"""
+        """Use matching frame indices for one parametric curve's geometry and PH."""
         knot_dir = self.output_dir / knot
         knot_dir.mkdir()
         trajectory_path = knot_dir / "trajectory.csv"
@@ -72,11 +72,11 @@ class DeformationRunner:
         for frame in range(self.frames):
             current = trajectory[trajectory["frame"] == frame]
             points = np.column_stack((current["x"], current["y"], current["z"]))
-            # PH は多角形の辺ではなく、ラベル付き頂点点群に対して計算する
+            # Compute PH on the labeled vertex cloud without using polygon edges.
             frame_analysis = persistence_series.analyze(frame, float(current["time"][0]), points)
             pair_rows.extend(frame_analysis.pair_rows)
-            # ネイティブ CSV では各頂点行にフレーム診断量を反復しているため、添字 0 の値は
-            # 特別な幾何学的頂点ではなくフレーム全体の値として読む
+            # The native CSV repeats diagnostics on every vertex row. Index zero supplies
+            # frame-wide values and has no special geometric role here.
             summary_rows.append(
                 {
                     "frame": frame,
@@ -85,8 +85,8 @@ class DeformationRunner:
                     "polygon_length": float(current["polygon_length"][0]),
                     "min_nonadjacent_edge_distance": minimum_nonadjacent_edge_distance(points),
                     **frame_analysis.metrics.as_row(),
-                    # 基準レポートとの比較のため探索用閾値を固定する。解釈時には
-                    # ダッシュボード側で可変閾値も指定できる
+                    # Keep the exploratory threshold fixed for comparison with the reference report.
+                    # Interpret threshold-dependent counts separately from the full persistence diagram.
                     "pairs_over_0_005": int(
                         np.count_nonzero(frame_analysis.persistence.lifetimes > 0.005)
                     ),
@@ -102,7 +102,7 @@ class DeformationRunner:
 
 
 def main() -> None:
-    """新しい変形データセットを作る前に CLI 引数を検証する"""
+    """Validate CLI options before creating a deformation dataset."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help="New directory for deformation outputs")
     parser.add_argument("--points", type=int, default=64, help="Polygon vertices per knot")

@@ -1,5 +1,5 @@
 #!/bin/sh
-# 各formatterを一度適用した後、全hookを再実行して結果が安定したことを確認する
+# Run each formatter once and rerun all hooks to check that the result is stable.
 set -u
 
 format_project_root=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
@@ -13,8 +13,8 @@ export PRE_COMMIT_HOME="$format_project_root/.cache/pre-commit"
 export UV_CACHE_DIR="$format_project_root/.cache/uv"
 cd "$format_project_root"
 
-# formatter hookはファイル変更後に非0を返すため、最後の実行で想定内の書換えと
-# 継続する整形・検証エラーを区別する
+# Formatters return nonzero after changing files. The final pass distinguishes
+# expected edits from persistent formatting or validation failures.
 for format_hook in ruff ruff-format clang-format shfmt trailing-whitespace end-of-file-fixer; do
     "$format_pre_commit" run "$format_hook" --all-files || true
 done

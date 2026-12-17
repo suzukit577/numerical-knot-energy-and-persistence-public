@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""頂点数と制約付き最適化法を変え、終端形状と PH を同じ表で比較する
+"""Compare final shapes and PH across vertex counts and constrained optimizers.
 
-個々の変形と PH は既存の ``EnergyFlowRunner`` に任せ、このモジュールは実験条件の直積、
-終端形状間距離、比較表の保存だけを担当する
+EnergyFlowRunner handles individual runs and PH. This module enumerates parameter
+combinations, compares final shapes and saves the study table.
 """
 
 import argparse
@@ -24,14 +24,14 @@ SHAPE_DISTANCE = PROJECT_ROOT / ".build/numerics/knot-shape-distance"
 
 @dataclass
 class StudyRun:
-    """一条件の集計値と、後で形状距離を測る終端点列を対応付ける"""
+    """Pair a summary row with the vertices needed for later shape comparisons."""
 
     row: dict
     terminal_points: Path
 
 
 class NumericalStudy:
-    """頂点数と最適化法の比較実験を再利用可能な変形処理の上で統括する"""
+    """Run the shared solver across resolutions and optimizers."""
 
     def __init__(
         self,
@@ -68,22 +68,22 @@ class NumericalStudy:
         self.shape_samples = shape_samples
 
     def run(self) -> None:
-        """各条件を新規ディレクトリで実行し、共通基準からの距離を保存する"""
+        """Create a directory per condition and measure distances from a common reference."""
         self.output_dir.mkdir(parents=True, exist_ok=False)
-        # 頂点数と最適化法の直積を取り、片方を変えた比較だけに偏らないようにする
+        # Cross vertex counts with methods so both factors can vary independently.
         runs = [
             self._run_condition(point_count, optimizer)
             for point_count in self.point_counts
             for optimizer in self.optimizers
         ]
-        # 解像度が最も高い最急降下を基準にし、なければ最後の条件を使う
+        # Prefer the finest steepest descent run, falling back to the last condition.
         reference = max(
             (run for run in runs if run.row["optimizer"] == "gradient-descent"),
             key=lambda run: run.row["point_count"],
             default=runs[-1],
         )
         for run in runs:
-            # 各条件を別々に整列させるのではなく、同一の基準形状への距離で比較する
+            # Use the same reference shape for all comparisons.
             run.row["shape_rms_to_reference"] = self._shape_distance(
                 run.terminal_points, reference.terminal_points
             )
@@ -115,10 +115,10 @@ class NumericalStudy:
         )
 
     def _run_condition(self, point_count: int, optimizer: str) -> StudyRun:
-        """一つの頂点数・最適化法について既存の変形処理を実行する"""
+        """Run a single combination of vertex count and optimizer."""
         condition = f"{optimizer}-n{point_count}"
         condition_dir = self.output_dir / condition
-        # keyword で渡し、設定項目追加時に引数位置の取り違えが起きないようにする
+        # Name each option so adding settings cannot shift positional arguments.
         config = EnergyFlowConfig(
             output_dir=condition_dir,
             point_count=point_count,
@@ -147,7 +147,7 @@ class NumericalStudy:
         final_frame = int(np.max(trajectory["frame"]))
         terminal = trajectory[trajectory["frame"] == final_frame]
         terminal_path = run_dir / "terminal-points.txt"
-        # 形状距離の C++ CLI と人手確認の双方で再利用できる単純な点列として保存する
+        # Save plain vertices for the native shape-distance CLI and manual inspection.
         np.savetxt(
             terminal_path,
             np.column_stack((terminal["x"], terminal["y"], terminal["z"])),
@@ -167,7 +167,7 @@ class NumericalStudy:
                 "iterations": int(result["iterations"]),
                 "accepted_steps": int(result["accepted_steps"]),
                 "acceptance_rate": float(result["acceptance_rate"]),
-                # 試行回数だけでなく、主要カーネルの評価数で比較できるようにする
+                # Record evaluation counts for the main kernels as well as iteration counts.
                 "energy_evaluations": int(result["energy_evaluations"]),
                 "gradient_evaluations": int(result["gradient_evaluations"]),
                 "retraction_attempts": int(result["retraction_attempts"]),
@@ -191,8 +191,8 @@ class NumericalStudy:
         )
 
     def _shape_distance(self, first: Path, second: Path) -> float:
-        """C++ の同一規約で異なる頂点数の終端形状を比較する"""
-        # Python 側に別の Procrustes 実装を重ねず、数値規約をネイティブ実装へ集約する
+        """Compare terminal shapes at different resolutions under the same native conventions."""
+        # Keep Procrustes alignment in one C++ implementation.
         completed = subprocess.run(
             [str(SHAPE_DISTANCE), str(first), str(second), str(self.shape_samples)],
             check=False,
@@ -206,7 +206,7 @@ class NumericalStudy:
 
 
 def main() -> None:
-    """比較する条件を検証し、有限実験を開始する"""
+    """Validate study conditions and start the finite comparison."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--curve", choices=BUILT_IN_CURVES, default="trefoil")
@@ -235,7 +235,7 @@ def main() -> None:
     parser.add_argument("--shape-samples", type=int, default=64)
     args = parser.parse_args()
     point_counts = tuple(args.point_counts or (24, 32, 48))
-    # 固定刻みは回帰比較用として選択可能だが、既定比較は実用的な三手法に絞る
+    # Allow fixed steps for regression comparisons. The default study uses three methods.
     optimizers = tuple(
         args.optimizers or ("gradient-descent", "conjugate-gradient", "simulated-annealing")
     )

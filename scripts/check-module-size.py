@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ソースモジュールの行数を設計レビュー用の弱い signal として報告する"""
+"""Report module lengths as a prompt for design review."""
 
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ STRONG_CANDIDATE_LINES = 1000
 
 
 def source_files() -> list[Path]:
-    """キャッシュと生成物を除き、保守対象のソースモジュールを返す"""
+    """Collect maintained sources and exclude caches and generated artifacts."""
     files = []
     for root_name in SOURCE_ROOTS:
         root = PROJECT_ROOT / root_name
@@ -26,11 +26,11 @@ def source_files() -> list[Path]:
 
 
 def main() -> int:
-    """行数の段階を報告し、行数だけでは検査を失敗させない"""
+    """Report size bands without failing solely on line count."""
     files = source_files()
     findings: list[tuple[Path, int, str]] = []
     for path in files:
-        # splitlinesを使い、末尾改行の有無に依存せず論理行数を数える
+        # Count logical lines independently of the final newline.
         count = len(path.read_text(encoding="utf-8").splitlines())
         relative = path.relative_to(PROJECT_ROOT)
         if count > STRONG_CANDIDATE_LINES:

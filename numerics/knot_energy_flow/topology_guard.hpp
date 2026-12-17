@@ -1,7 +1,7 @@
 #pragma once
 
-// 最適化の受理規則から、埋め込み性を監視する幾何検査を分離する
-// 入力の結び目型を同定せず、現在配置から候補までの数値的な安全性だけを返す
+// Separate geometric monitoring of embeddings from the optimizer's acceptance rule.
+// Check the proposed transition numerically without identifying the initial knot type.
 
 namespace phk::flow
 {
@@ -10,7 +10,7 @@ namespace phk::flow
 
     struct TransitionSafety
     {
-        // clearance_lower_bound は直線補間全体の下界であり、候補だけの離隔ではない
+        // clearance_lower_bound bounds the entire straight path, including intermediate shapes.
         bool accepted = false;
         double clearance_lower_bound = 0.0;
         double max_vertex_displacement = 0.0;
@@ -31,4 +31,4 @@ namespace phk::flow
                                  const ClosedPolygon &candidate) const override;
     };
 
-} // 名前空間 phk::flow
+} // namespace phk::flow

@@ -1,6 +1,6 @@
-"""保存済みエネルギー変形から、形状と PH の同期アニメーションを描く
+"""Animate a saved energy flow alongside its persistence diagram.
 
-数値計算や PH は再実行せず、trajectory、summary、pairs の時刻対応だけを可視化する
+Align trajectory, summary and pair times without rerunning the solver or PH.
 """
 
 from dataclasses import dataclass
@@ -34,7 +34,7 @@ TERMINATION_LABELS = {
 
 @dataclass(frozen=True)
 class EnergyFlowAnimation:
-    """一つの保存済み試行について、全フレームで表示規約を固定する"""
+    """Keep display conventions fixed across all frames of a run."""
 
     trajectory: np.ndarray
     summaries: np.ndarray
@@ -43,15 +43,15 @@ class EnergyFlowAnimation:
     energy_label: str
 
     def render_frames(self) -> list[np.ndarray]:
-        """形状、PH 図、エネルギー履歴を同じ保存時刻で描く"""
+        """Draw the shape, persistence diagram and energy history at the same saved time."""
         frame_ids = np.unique(self.trajectory["frame"]).astype(int)
         all_points = self._points(self.trajectory)
         lower = np.min(all_points, axis=0)
         upper = np.max(all_points, axis=0)
         center = 0.5 * (lower + upper)
-        # 全時刻で同じ立方体を使い、自動尺度変更を変形と誤認させない
+        # Fix the bounding cube so automatic rescaling cannot imitate deformation.
         xyz_limit = 0.58 * float(np.max(upper - lower))
-        # 有限対がない入力でも形状とエネルギーの動画は生成できるよう、空図に既定幅を与える
+        # Give empty diagrams a default extent so shapes and energy can still be animated.
         pd_limit = 1e-6
         if len(self.pairs):
             pd_limit = 1.05 * max(float(np.max(self.pairs["death_radius"])), pd_limit)
@@ -79,9 +79,9 @@ class EnergyFlowAnimation:
         return rendered
 
     def write(self, gif_path: Path, mp4_path: Path) -> None:
-        """README 用 GIF と、ブラウザ再生用 H.264 MP4 を同じ画像列から作る"""
+        """Encode the README GIF and browser H.264 video from the same image sequence."""
         frames = self.render_frames()
-        # 自動再生でも初期値を読めるよう両端を長く止め、逆再生は実験結果と混同するため行わない
+        # Hold both endpoints for readability. Reverse playback would suggest an uncomputed path.
         gif_durations = [3_000] + [250] * max(0, len(frames) - 2) + [2_500]
         imageio.mimsave(
             gif_path,
@@ -110,7 +110,7 @@ class EnergyFlowAnimation:
         energy_padding: float,
         final_step: int,
     ) -> np.ndarray:
-        """一時刻の形状と診断量を、固定した画面構成へ配置する"""
+        """Place one frame and its diagnostics in a fixed layout."""
         current = self.trajectory[self.trajectory["frame"] == frame_id]
         current_pairs = self.pairs[self.pairs["frame"] == frame_id]
         summary = self.summaries[self.summaries["frame"] == frame_id][0]
@@ -157,7 +157,7 @@ class EnergyFlowAnimation:
     def _draw_header(
         self, figure: plt.Figure, summary: np.void, polygon_size: int, final_step: int
     ) -> None:
-        """入力条件と現在値を、図を狭めない上部領域へまとめる"""
+        """Show settings and current values above the plots to preserve plotting space."""
         figure.text(
             0.04,
             0.945,
@@ -235,9 +235,9 @@ class EnergyFlowAnimation:
         center: np.ndarray,
         xyz_limit: float,
     ) -> None:
-        """現在形状へ初期形状を重ね、座標差を同じ視点で読めるようにする"""
+        """Overlay the initial shape on the current shape from the same viewpoint."""
         closed = self._closed_points(current)
-        # 色へ別の数値を重ねず、実線と破線だけで現在形状と初期形状を区別する
+        # Distinguish the two shapes by line style without encoding a second quantity in color.
         axis.plot(
             closed[:, 0],
             closed[:, 1],
@@ -255,7 +255,7 @@ class EnergyFlowAnimation:
             linewidths=0.35,
             depthshade=False,
         )
-        # フレーム0でも初期形状の存在が見えるよう、破線は現在形状の上へ描く
+        # Draw dashes on top so the baseline remains visible even in frame zero.
         axis.plot(
             initial_closed[:, 0],
             initial_closed[:, 1],
@@ -270,7 +270,7 @@ class EnergyFlowAnimation:
             ylim=(center[1] - xyz_limit, center[1] + xyz_limit),
             zlim=(center[2] - xyz_limit, center[2] + xyz_limit),
         )
-        # 正投影と固定カメラにより、遠近や視点移動を変形量へ混ぜない
+        # Fix the camera and use orthographic projection to exclude perspective effects.
         axis.set_box_aspect((1, 1, 1), zoom=1.42)
         axis.set_proj_type("ortho")
         axis.view_init(elev=25, azim=38)
@@ -288,7 +288,7 @@ class EnergyFlowAnimation:
 
     @staticmethod
     def _draw_diagram(axis: plt.Axes, current_pairs: np.ndarray, pd_limit: float) -> None:
-        """現在時刻の有限な 1 次生成消滅対を表示する"""
+        """Display the current finite degree-one birth–death pairs."""
         EnergyFlowAnimation._style_axis(axis)
         axis.plot([0, pd_limit], [0, pd_limit], color=COLORS["muted"], linewidth=1, alpha=0.65)
         if len(current_pairs):
@@ -324,7 +324,7 @@ class EnergyFlowAnimation:
         energy_padding: float,
         final_step: int,
     ) -> None:
-        """全履歴を薄く示し、現在時刻までの降下を強調する"""
+        """Show the full history faintly and highlight descent through the current time."""
         self._style_axis(axis)
         axis.plot(
             self.summaries["accepted_step"], relative_energy, color=COLORS["grid"], linewidth=2.2
@@ -362,18 +362,18 @@ class EnergyFlowAnimation:
 
     @staticmethod
     def _points(rows: np.ndarray) -> np.ndarray:
-        """構造化配列の座標列を Matplotlib 用の行列へ変換する"""
+        """Convert structured coordinate columns to a matrix for Matplotlib."""
         return np.column_stack((rows["x"], rows["y"], rows["z"]))
 
     @staticmethod
     def _closed_points(rows: np.ndarray) -> np.ndarray:
-        """巡回順の頂点列へ先頭点を足し、描画上も閉路にする"""
+        """Repeat the first vertex to display the closing edge."""
         points = EnergyFlowAnimation._points(rows)
         return np.vstack((points, points[0]))
 
     @staticmethod
     def _style_axis(axis: plt.Axes) -> None:
-        """暗い背景でも軸と値の階層が崩れない共通装飾を適用する"""
+        """Keep ticks and values legible against the dark background."""
         axis.set_facecolor(COLORS["background"])
         axis.tick_params(colors=COLORS["muted"], labelsize=9)
         axis.xaxis.label.set_color(COLORS["muted"])
@@ -390,20 +390,20 @@ class EnergyFlowAnimation:
         value: str,
         color: str = COLORS["foreground"],
     ) -> None:
-        """上部の診断量を同じ視覚階層で配置する"""
+        """Give the top diagnostics equal visual weight."""
         figure.text(x, 0.835, label, color=COLORS["muted"], fontsize=8, weight="bold")
         figure.text(x, 0.785, value, color=color, fontsize=15, weight="bold")
 
     @staticmethod
     def _metric_value(value: float) -> str:
-        """小さい安全下界をゼロに丸めず、通常値は比較しやすい桁数で返す"""
+        """Keep small positive bounds distinct from zero while formatting ordinary values compactly."""
         if value != 0.0 and abs(value) < 1e-4:
             return f"{value:.2e}"
         return f"{value:.5f}"
 
     @staticmethod
     def _energy_value(value: float) -> str:
-        """大きなエネルギー値だけ科学表記にし、見出し領域からのはみ出しを防ぐ"""
+        """Use scientific notation for large energies to fit the header."""
         if abs(value) >= 1e5:
             return f"{value:.4e}"
         return f"{value:.4f}"
