@@ -2,11 +2,55 @@
 
 [![CI](https://github.com/suzukit577/numerical-knot-energy-and-persistence-public/actions/workflows/ci.yml/badge.svg)](https://github.com/suzukit577/numerical-knot-energy-and-persistence-public/actions/workflows/ci.yml)
 
+[日本語で読む](#日本語) · [Numerical results](docs/numerical-results.md) · [Run locally](#run-locally)
+
+**Does a larger drop in knot energy mean a larger change in the persistence diagram?** This experiment tracks a polygonal knot as it deforms. It measures both the energy of the polygon and how long loops persist as balls around its vertices grow. The second measurement comes from one-dimensional persistent homology (PH).
+
+[![A trefoil deforms alongside its persistence diagram and energy history](docs/assets/energy-ph-evolution.gif)](docs/assets/energy-ph-evolution.mp4)
+
+The animation starts with a 34-vertex lattice trefoil. The blue curve shows the current shape and the dashed gray curve shows the initial shape. Each point in the upper-right diagram represents a loop. Points farther from the diagonal represent loops that persist over a wider range of radii. The lower-right plot tracks energy relative to its initial value.
+
+This run uses a [Fukuhara-type energy](docs/fukuhara-type-energy.md) with exponent $a=3$. It stops when the projected gradient norm reaches $0.1$ or less. That stopping rule alone cannot establish that the final shape minimizes the energy.
+
+## What changed in three examples?
+
+A separate comparison used [Scholtes’ discrete Möbius energy](docs/scholtes-mobius-energy.md), 32 vertices, unit total length and 16 accepted steps for each knot. The [bottleneck distance](docs/persistence-metrics.md) measures the change between the initial and final persistence diagrams.
+
+| Knot | Energy decrease | Bottleneck distance |
+| --- | ---: | ---: |
+| Trefoil | 6.97% | 0.00464 |
+| Figure-eight | 39.03% | 0.01216 |
+| Cinquefoil | 23.16% | 0.01516 |
+
+The figure-eight had the largest relative drop in energy, while the cinquefoil had the largest shift in its persistence diagram. These three runs alone cannot establish a general relationship between the two measurements.
+
+## How the experiment works
+
+1. Start with a closed polygon. For steepest descent, the C++20 solver projects the energy gradient onto the tangent space of the constraints and restores edge lengths and closure after a trial step.
+2. For each accepted step, check a numerical lower bound on the separation of nonadjacent edges throughout the update. A positive bound passes the no-crossing check.
+3. At each saved frame, Python computes PH from the vertex positions. Compare the resulting diagrams across time, initial shapes and discretizations.
+
+The computations use double precision. The separation check provides numerical evidence only. It gives no formal certificate of knot type, and point-cloud PH cannot identify knot type on its own.
+
+## Run locally
+
+To explore the bundled examples, install Python 3.11 or later, [uv](https://docs.astral.sh/uv/), Make, Node.js 22.12 or later and npm. From the repository root, run `make dashboard` and open [the local dashboard](http://127.0.0.1:8501). Use the slider to compare frames. No API key or new simulation is required.
+
+To run the numerical experiments, use a Git clone and a C++20 compiler. Run `make python-setup numerics`, then `make check-analysis` and `make knot-energy-flow`. Results go to `output/analysis/`. The [setup guide](docs/getting-started.md), [optimization details](docs/manifold-optimization.md) and [output formats](docs/data-analysis.md) are in Japanese.
+
+## Data and license
+
+The [bundled runs](examples/README.md) use this implementation. The trefoil and figure-eight lattice coordinates come from the author’s research. Four more lattice inputs are derived from grid diagrams in [database-knotinfo 2026.12.7](https://pypi.org/project/database-knotinfo/2026.12.7/), whose distribution includes GPLv3. See [input sources and conversion](docs/input-data.md) for details.
+
+The author’s code and other original material are available under the [GNU GPL v3.0 or later](LICENSE) unless otherwise specified. External data and dependencies retain their own terms. [Citation information](CITATION.cff).
+
+## 日本語
+
 > 結び目をほどかずに形だけを変えたとき、自己反発エネルギーと「穴の見え方」はどう動くのか
 
-[![結び目変形と PH のアニメーション](docs/assets/energy-ph-evolution.gif)](docs/assets/energy-ph-evolution.mp4)
+[冒頭のアニメーションを見る](#numerical-knot-energy-and-persistence) · [動画を開く](docs/assets/energy-ph-evolution.mp4)
 
-この動画は、34 頂点の格子三葉結び目を出発点に、指数 $a=3$ の Fukuhara 型エネルギーを下げながら形状と点群 PH を同時に追った例である。射影勾配ノルムが $0.1$ 以下になるまで計算し、最初と最後のフレームを長めに止めている。画像を選ぶと、GitHub 上で H.264 MP4 を再生できる。
+この動画は、34 頂点の格子三葉結び目を出発点に、指数 $a=3$ の Fukuhara 型エネルギーを下げながら形状と点群 PH を同時に追った例である。射影勾配ノルムが $0.1$ 以下になるまで計算し、最初と最後のフレームを長めに止めている。冒頭の画像を選ぶと、GitHub 上で H.264 MP4 を再生できる。
 
 ### 動画の読み方
 
