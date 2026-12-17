@@ -1,0 +1,36 @@
+# ビルド出力
+/.build/
+
+# Python環境とツールのキャッシュ
+/.venv/
+/.cache/
+/.ruff_cache/
+/scripts/__pycache__/
+/analysis/__pycache__/
+/analysis/**/__pycache__/
+/dashboard/__pycache__/
+
+# HomCloudのビルド用ネイティブ依存と独自計算の生成物
+/.native-env/
+/numerics/target/
+/output/analysis/
+/tmp/
+
+# macOSとエディタの一時ファイル
+.DS_Store
+._*
+*.swp
+*.swo
+*~
+
+# Agent の local-only 設定と一時 handoff
+CLAUDE.local.md
+.claude/settings.local.json
+.agent-handoff.md
+/.ai/reviews/
+/.codex/config.toml
+poetry.toml
+
+# Web UI の依存物と再生成可能なビルド成果物
+frontend/node_modules/
+frontend/dist/

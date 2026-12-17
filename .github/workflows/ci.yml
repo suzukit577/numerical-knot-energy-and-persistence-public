@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# 検査だけを行うため、リポジトリへの書き込み権限を与えない。
+permissions:
+  contents: read
+
+jobs:
+  quality-and-analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: "0.12.20"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # ローカルと同じ入口を使い、formatterと数値計算の差を作らない。
+      - name: Check formatting and source structure
+        run: make format-check
+
+      - name: Build numerics and run PH smoke tests
+        run: make check-analysis
+
+      - name: Test the bundled dashboard example
+        run: make check-dashboard
+
+      # README と静的レポートが同梱データから再生成できることも公開前に固定する。
+      - name: Check generated repository report
+        run: make check-report
+
+      - name: Audit dependencies and native runtime safety
+        run: make check-security
+
+  macos-native:
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # libc++ と Apple Clang で数値コアをビルドし、Linux だけの成功を避ける。
+      - name: Build and test the native core
+        run: make check-native

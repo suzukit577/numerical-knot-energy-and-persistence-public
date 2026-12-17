@@ -1,0 +1,10 @@
+label,knot,start_index,deformation_parameter,points_file
+trefoil-start-00,trefoil,0,-0.15,starts/trefoil/start-00.txt
+trefoil-start-01,trefoil,1,0.0,starts/trefoil/start-01.txt
+trefoil-start-02,trefoil,2,0.15,starts/trefoil/start-02.txt
+figure-eight-start-00,figure-eight,0,-0.15,starts/figure-eight/start-00.txt
+figure-eight-start-01,figure-eight,1,0.0,starts/figure-eight/start-01.txt
+figure-eight-start-02,figure-eight,2,0.15,starts/figure-eight/start-02.txt
+cinquefoil-start-00,cinquefoil,0,-0.15,starts/cinquefoil/start-00.txt
+cinquefoil-start-01,cinquefoil,1,0.0,starts/cinquefoil/start-01.txt
+cinquefoil-start-02,cinquefoil,2,0.15,starts/cinquefoil/start-02.txt

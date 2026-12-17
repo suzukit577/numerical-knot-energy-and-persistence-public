@@ -1,0 +1,38 @@
+{
+  "point_count": 32,
+  "frame_count": 9,
+  "coefficient_field": "F2",
+  "parameter": "radius",
+  "squared": false,
+  "deformation": "positive-determinant invertible linear maps with length normalization",
+  "knot_type_guarantee": "relative ambient isotopy from frame 0",
+  "provenance": {
+    "git_commit": "12dc54dba5eceb18870b3aa8a294b017717a2ec3",
+    "git_dirty": true,
+    "platform": "macOS-15.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python_version": "3.13.6",
+    "binaries": {
+      "knot-deformation": {
+        "compiler": "Clang 16.0.0 (clang-1600.0.26.4)",
+        "cplusplus": 202002,
+        "standard_library": "libc++",
+        "standard_library_version": 180100,
+        "eigen": "3.4.0",
+        "build_flags": "-O2 -Wall -Wextra -Wpedantic -Werror"
+      }
+    }
+  },
+  "knots": [
+    {
+      "knot": "trefoil",
+      "minimum_clearance": 0.012642611331962114,
+      "minimum_ambient_determinant": 1.8675506758866413e-05
+    },
+    {
+      "knot": "figure-eight",
+      "minimum_clearance": 0.011059311680718638,
+      "minimum_ambient_determinant": 7.462580441465663e-06
+    }
+  ]
+}

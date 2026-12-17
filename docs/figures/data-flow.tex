@@ -1,0 +1,52 @@
+% 実装の詳細ではなく、入力から表示までの責務境界を一枚で示す
+\documentclass[tikz,border=10pt]{standalone}
+
+\usepackage{fontspec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Tectonic の TeX bundle に含まれるフォントを使い、特定 OS の環境へ依存させない
+\setmainfont{HaranoAjiGothic-Medium.otf}[
+  BoldFont=HaranoAjiGothic-Bold.otf
+]
+
+\definecolor{inputblue}{HTML}{E8F1FA}
+\definecolor{coregreen}{HTML}{E9F5EE}
+\definecolor{analysisgold}{HTML}{FFF4D6}
+\definecolor{outputgray}{HTML}{F1F3F5}
+\definecolor{linegray}{HTML}{59636E}
+
+\tikzset{
+  box/.style={
+    draw=linegray,
+    rounded corners=2pt,
+    align=center,
+    minimum height=12mm,
+    minimum width=31mm,
+    inner sep=5pt,
+    font=\small
+  },
+  flow/.style={-{Latex[length=2.5mm]}, draw=linegray, line width=0.7pt},
+  note/.style={font=\scriptsize, text=linegray, align=center}
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=12mm and 13mm]
+  \node[box, fill=inputblue] (input) {初期形状\\格子・grid・媒介曲線・外部頂点列};
+  \node[box, fill=coregreen, right=of input] (polygon) {C++\\閉等辺多角形へ正規化};
+  \node[box, fill=coregreen, right=of polygon] (flow) {エネルギー変形\\制約回復と型保存監視};
+  \node[box, fill=outputgray, right=of flow] (trajectory) {保存フレーム\\座標・エネルギー・離隔下界};
+
+  \node[box, fill=analysisgold, below=15mm of trajectory] (analysis) {Python / HomCloud\\幾何照合・点群 PH・指標};
+  \node[box, fill=outputgray, left=of analysis] (report) {静的な図・動画\\ローカル画面};
+
+  \draw[flow] (input) -- (polygon);
+  \draw[flow] (polygon) -- (flow);
+  \draw[flow] (flow) -- (trajectory);
+  \draw[flow] (trajectory) -- (analysis);
+  \draw[flow] (analysis) -- (report);
+
+  \node[note, above=3mm of flow] {反復のたびに数値的不変条件を検査};
+  \node[note, below=3mm of report] {表示層では数値計算をやり直さない};
+\end{tikzpicture}
+\end{document}

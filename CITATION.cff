@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "この研究ソフトウェアを利用する場合は、次の情報での引用を推奨する。"
+title: "numerical-knot-energy-and-persistence"
+type: software
+authors:
+  - family-names: Suzuki
+    given-names: Takumi
+version: 0.1.0
+license: GPL-3.0-or-later
+repository-code: "https://github.com/suzukit577/numerical-knot-energy-and-persistence-public"
+keywords:
+  - knot energy
+  - persistent homology
+  - constrained optimization
+  - computational topology

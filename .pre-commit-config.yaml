@@ -1,0 +1,53 @@
+minimum_pre_commit_version: "4.6.2"
+fail_fast: false
+
+repos:
+  # Ruffは保守対象のPythonを整形し、生成物と参照専用ディレクトリはパスで除外する。
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.8
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+        files: ^(analysis|dashboard|scripts)/.*\.py$
+      - id: ruff-format
+        files: ^(analysis|dashboard|scripts)/.*\.py$
+
+  # 版を固定したclang-format wheelを使い、システムのLLVMへ依存しない。
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v22.1.8
+    hooks:
+      - id: clang-format
+        files: ^numerics/.*\.(cpp|hpp|h)$
+
+  # 上流のビルド済みshfmtを使い、-ciでPOSIX case本文のインデントをそろえる。
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.13.1-1
+    hooks:
+      - id: shfmt
+        args: ["-w", "-i", "4", "-ci"]
+        files: ^scripts/.*\.sh$
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        files: ^(analysis/|dashboard/|numerics/|scripts/|docs/|examples/|README\.md$|CONTRIBUTING\.md$|Makefile$|pyproject\.toml$|\.pre-commit-config\.yaml$|\.clang-format$)
+      - id: end-of-file-fixer
+        files: ^(analysis/|dashboard/|numerics/|scripts/|docs/|examples/|README\.md$|CONTRIBUTING\.md$|Makefile$|pyproject\.toml$|\.pre-commit-config\.yaml$|\.clang-format$)
+      - id: check-yaml
+      - id: check-toml
+
+  - repo: local
+    hooks:
+      - id: markdown-math
+        name: GitHub Markdown math delimiters
+        entry: python3 scripts/check-markdown-math.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: module-size
+        name: source module size
+        entry: python3 scripts/check-module-size.py
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,87 @@
+{
+  "experiment": "Scholtes multi-start energy descent",
+  "energy_model": "scholtes",
+  "exponent": 2.0,
+  "point_count": 32,
+  "start_count_per_knot": 3,
+  "frame_count": 9,
+  "steps_per_frame": 2,
+  "maximum_iterations": 16,
+  "gradient_tolerance": 1e-08,
+  "knots": [
+    "trefoil",
+    "figure-eight",
+    "cinquefoil"
+  ],
+  "start_generation": "positive-determinant invertible linear maps applied to approximate arc-length samples, with length normalization",
+  "deformation_parameter_range": [
+    -0.15,
+    0.15
+  ],
+  "comparison_scope": "numerical terminal states from the recorded finite runs; not a proof of uniqueness or convergence",
+  "starts": [
+    {
+      "label": "trefoil-start-00",
+      "knot": "trefoil",
+      "start_index": 0,
+      "deformation_parameter": -0.15,
+      "points_file": "starts/trefoil/start-00.txt"
+    },
+    {
+      "label": "trefoil-start-01",
+      "knot": "trefoil",
+      "start_index": 1,
+      "deformation_parameter": 0.0,
+      "points_file": "starts/trefoil/start-01.txt"
+    },
+    {
+      "label": "trefoil-start-02",
+      "knot": "trefoil",
+      "start_index": 2,
+      "deformation_parameter": 0.15,
+      "points_file": "starts/trefoil/start-02.txt"
+    },
+    {
+      "label": "figure-eight-start-00",
+      "knot": "figure-eight",
+      "start_index": 0,
+      "deformation_parameter": -0.15,
+      "points_file": "starts/figure-eight/start-00.txt"
+    },
+    {
+      "label": "figure-eight-start-01",
+      "knot": "figure-eight",
+      "start_index": 1,
+      "deformation_parameter": 0.0,
+      "points_file": "starts/figure-eight/start-01.txt"
+    },
+    {
+      "label": "figure-eight-start-02",
+      "knot": "figure-eight",
+      "start_index": 2,
+      "deformation_parameter": 0.15,
+      "points_file": "starts/figure-eight/start-02.txt"
+    },
+    {
+      "label": "cinquefoil-start-00",
+      "knot": "cinquefoil",
+      "start_index": 0,
+      "deformation_parameter": -0.15,
+      "points_file": "starts/cinquefoil/start-00.txt"
+    },
+    {
+      "label": "cinquefoil-start-01",
+      "knot": "cinquefoil",
+      "start_index": 1,
+      "deformation_parameter": 0.0,
+      "points_file": "starts/cinquefoil/start-01.txt"
+    },
+    {
+      "label": "cinquefoil-start-02",
+      "knot": "cinquefoil",
+      "start_index": 2,
+      "deformation_parameter": 0.15,
+      "points_file": "starts/cinquefoil/start-02.txt"
+    }
+  ]
+}

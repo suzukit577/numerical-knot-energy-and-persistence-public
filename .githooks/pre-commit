@@ -1,0 +1,15 @@
+#!/bin/sh
+# 版を固定したformatterを、リポジトリ内のキャッシュだけで実行する。
+set -eu
+
+hook_project_root=$(git rev-parse --show-toplevel)
+hook_pre_commit="$hook_project_root/.venv/bin/pre-commit"
+if [ ! -x "$hook_pre_commit" ]; then
+    printf '%s\n' 'Project pre-commit is missing. Run: make hooks-setup' >&2
+    exit 1
+fi
+
+# リポジトリ内キャッシュを使い、~/.cache/pre-commitへの隠れた依存を避ける。
+export PRE_COMMIT_HOME="$hook_project_root/.cache/pre-commit"
+export UV_CACHE_DIR="$hook_project_root/.cache/uv"
+exec "$hook_pre_commit" run --hook-stage pre-commit

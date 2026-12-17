@@ -1,0 +1,225 @@
+/* ローカル研究画面の余白、可読性、狭い画面とキーボード操作を整える */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #172f3a;
+  background: #f3f6f6;
+  line-height: 1.7;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header,
+nav,
+main,
+footer {
+  max-inline-size: 1400px;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3.5rem);
+}
+header {
+  border-block-end: 1px solid #cad6d9;
+}
+h1 {
+  font-size: clamp(1.65rem, 4vw, 2.7rem);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+h2 {
+  font-size: 1.35rem;
+}
+.eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: #395f64;
+}
+nav,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+nav {
+  padding-block: 1rem;
+}
+button,
+select,
+input {
+  font: inherit;
+  min-block-size: 48px;
+}
+button {
+  border: 1px solid #57717a;
+  border-radius: 0.4rem;
+  background: white;
+  color: #172f3a;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+}
+button[aria-pressed="true"],
+button[type="submit"] {
+  color: white;
+  background: #1b5056;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+:focus-visible {
+  outline: 3px solid #b34c10;
+  outline-offset: 3px;
+}
+.field {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 180px;
+}
+select {
+  max-inline-size: 100%;
+  padding: 0.4rem;
+  border: 1px solid #57717a;
+  border-radius: 0.25rem;
+  background: white;
+  color: #172f3a;
+}
+input[type="range"] {
+  accent-color: #1b5056;
+  inline-size: 100%;
+}
+.controls {
+  padding: 1rem;
+  background: #e4ecec;
+  border-radius: 0.5rem;
+  margin-block: 1.5rem;
+}
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.blocks > * {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  margin: 0;
+}
+.blocks > .metric {
+  grid-column: span 1;
+  background: white;
+  padding: 1rem;
+  border: 1px solid #d2dfe0;
+  border-radius: 0.4rem;
+}
+dt {
+  font-size: 0.85rem;
+}
+dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0.35rem 0 0;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.chart-card {
+  background: white;
+  border: 1px solid #d2dfe0;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow: hidden;
+}
+figcaption {
+  font-size: 0.9rem;
+}
+.plot-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+.plot {
+  min-inline-size: 640px;
+  inline-size: 100%;
+  min-block-size: 440px;
+}
+.frame-controls {
+  padding: 0.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+.frame-controls label {
+  grid-column: 1 / -1;
+}
+.notice {
+  border-inline-start: 4px solid #51717c;
+  background: #e9f0f3;
+  padding: 1rem;
+}
+.notice.warning {
+  border-color: #946004;
+  background: #fff5df;
+}
+.table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  inline-size: 100%;
+  background: white;
+}
+th,
+td {
+  text-align: start;
+  border-block-end: 1px solid #ccd8dc;
+  padding: 0.5rem;
+  white-space: nowrap;
+}
+th {
+  background: #e4ecec;
+}
+caption {
+  text-align: start;
+  padding: 0.5rem;
+}
+details {
+  border: 1px solid #cad6d9;
+  padding: 0.75rem;
+  border-radius: 0.4rem;
+}
+summary {
+  cursor: pointer;
+  min-block-size: 48px;
+  padding-block: 0.5rem;
+}
+footer {
+  color: #425d66;
+  font-size: 0.85rem;
+}
+.skip {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  background: white;
+  padding: 1rem;
+}
+.skip:focus {
+  inset-block-start: 0;
+}
+@media (max-width: 700px) {
+  .blocks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field {
+    inline-size: 100%;
+  }
+  nav button {
+    flex: 1 1 auto;
+  }
+  .plot {
+    min-block-size: 420px;
+  }
+}

@@ -1,0 +1,14 @@
+# プロジェクトのAllman波括弧を保ち、折返しとインデントを決定的にする。
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+BreakBeforeBraces: Allman
+NamespaceIndentation: All
+ColumnLimit: 100
+SortIncludes: CaseSensitive
+AllowShortFunctionsOnASingleLine: Inline
+# 日本語の名前空間終端コメントを英語で自動生成し直さない。
+FixNamespaceComments: false

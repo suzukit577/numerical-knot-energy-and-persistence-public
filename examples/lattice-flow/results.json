@@ -1,0 +1,86 @@
+{
+  "point_count": 34,
+  "frame_count": 67,
+  "frame_count_limit": 201,
+  "steps_per_frame": 5,
+  "maximum_iterations": 1000,
+  "gradient_tolerance": 0.1,
+  "relative_gradient_tolerance": 0.0,
+  "persistence_point_count": null,
+  "optimizer": "gradient-descent",
+  "fixed_step_size": null,
+  "random_seed": null,
+  "initial_temperature": null,
+  "initial_temperature_scale": null,
+  "cooling_rate": null,
+  "minimum_temperature": null,
+  "annealing_displacement_fraction": null,
+  "energy_model": "fukuhara",
+  "energy_reference": "Shinji Fukuhara, Energy of a Knot (1988)",
+  "exponent": 3.0,
+  "coefficient_field": "F2",
+  "parameter": "radius",
+  "squared": false,
+  "deformation": "constrained fukuhara energy optimization on equilateral polygons with gradient-descent",
+  "transition_check": "For every accepted substep, twice the maximum vertex displacement is smaller than the previous polygon's nonadjacent-edge clearance.",
+  "knot_type_statement": "isotopy through polygonal embeddings relative to frame 0, conditional on the recorded floating-point clearance bounds",
+  "initial_knot_warning": "Input labels are descriptive only; initial knot types are not independently machine-certified.",
+  "provenance": {
+    "git_commit": "12dc54dba5eceb18870b3aa8a294b017717a2ec3",
+    "git_dirty": true,
+    "platform": "macOS-15.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python_version": "3.13.6",
+    "binaries": {
+      "knot-energy-flow": {
+        "compiler": "Clang 16.0.0 (clang-1600.0.26.4)",
+        "cplusplus": 202002,
+        "standard_library": "libc++",
+        "standard_library_version": 180100,
+        "eigen": "3.4.0",
+        "build_flags": "-O2 -Wall -Wextra -Wpedantic -Werror"
+      },
+      "knot-resample-polygon": {
+        "compiler": "Clang 16.0.0 (clang-1600.0.26.4)",
+        "cplusplus": 202002,
+        "standard_library": "libc++",
+        "standard_library_version": 180100,
+        "eigen": "3.4.0",
+        "build_flags": "-O2 -Wall -Wextra -Wpedantic -Werror"
+      }
+    }
+  },
+  "knots": [
+    {
+      "knot": "trefoil",
+      "point_count": 34,
+      "input": {
+        "kind": "built-in-lattice-knot",
+        "name": "trefoil",
+        "subdivision": 1
+      },
+      "initial_energy": 1350476.2437272207,
+      "final_energy": 723227.7613629827,
+      "iterations": 327,
+      "accepted_steps": 326,
+      "saved_frame_count": 67,
+      "acceptance_rate": 0.9969418960244648,
+      "final_temperature": 0.0,
+      "resolved_initial_temperature": 0.0,
+      "rejected_by_retraction": 0,
+      "rejected_by_guard": 0,
+      "rejected_by_energy": 2247,
+      "energy_evaluations": 2899,
+      "gradient_evaluations": 327,
+      "retraction_attempts": 2573,
+      "retraction_newton_iterations": 6092,
+      "guard_checks": 2573,
+      "elapsed_seconds": 0.34677925,
+      "termination_reason": "gradient_tolerance",
+      "converged": true,
+      "minimum_clearance": 0.02490818027834456,
+      "minimum_transition_bound": 0.009136838924187905,
+      "maximum_edge_error": 1.7371520888431746e-14
+    }
+  ]
+}

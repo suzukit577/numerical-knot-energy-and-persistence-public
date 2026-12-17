@@ -1,0 +1,115 @@
+"""エネルギー変形で共有するモデル情報と検証済み設定を定義する
+
+PH の実行境界は ``frame_persistence``、入力の解釈は ``initial_shape`` が担当する
+"""
+
+from dataclasses import dataclass
+from math import isfinite
+from pathlib import Path
+
+# 公開 CLI の正規表記を一か所で持ち、選択肢と C++ 呼び出しを一致させる
+ENERGY_MODELS = ("scholtes", "fukuhara")
+OPTIMIZERS = (
+    "gradient-descent",
+    "fixed-step",
+    "conjugate-gradient",
+    "simulated-annealing",
+)
+# key は C++ の OptimizationStatus と CSV に保存される互換値なので変更時は同時更新する
+TERMINATION_REASONS = {
+    0: "running",
+    1: "gradient_tolerance",
+    2: "maximum_iterations",
+    3: "step_rejected",
+    4: "invalid_gradient",
+    5: "temperature_floor",
+    6: "invalid_direction",
+}
+# 実験結果だけを取り出しても定義の出典を追えるよう、results.json に転記する
+ENERGY_REFERENCES = {
+    "scholtes": (
+        "Sebastian Scholtes, Discrete Möbius Energy (2014), Eq. (2), doi:10.1142/S021821651450045X"
+    ),
+    "fukuhara": "Shinji Fukuhara, Energy of a Knot (1988)",
+}
+
+
+@dataclass(frozen=True)
+class EnergyFlowConfig:
+    """C++ の変形計算と PH 計算で共有する、検証済みの設定"""
+
+    output_dir: Path
+    point_count: int
+    frame_count: int
+    steps_per_frame: int
+    energy_model: str
+    exponent: float
+    gradient_tolerance: float = 1e-8
+    relative_gradient_tolerance: float = 0.0
+    persistence_point_count: int | None = None
+    optimizer: str = "gradient-descent"
+    fixed_step_size: float = 1e-5
+    random_seed: int = 20241009
+    initial_temperature: float = 1.0
+    initial_temperature_scale: float = 0.0
+    cooling_rate: float = 0.995
+    minimum_temperature: float = 1e-8
+    annealing_displacement_fraction: float = 0.02
+
+    def __post_init__(self) -> None:
+        # ネイティブ CLI と同じ範囲を課し、不正な実験は出力作成前に失敗させる
+        if not 16 <= self.point_count <= 2_000:
+            raise ValueError("--points must lie in [16, 2000]")
+        if not 2 <= self.frame_count <= 10_000:
+            raise ValueError("--frames must lie in [2, 10000]")
+        if not 1 <= self.steps_per_frame <= 10_000:
+            raise ValueError("--steps-per-frame must lie in [1, 10000]")
+        if self.energy_model not in ENERGY_MODELS:
+            raise ValueError(f"unknown energy model: {self.energy_model}")
+        if not 0.0 < self.exponent <= 64.0:
+            raise ValueError("--exponent must lie in (0, 64]")
+        if self.energy_model == "scholtes" and self.exponent != 2.0:
+            # Scholtes の離散 Möbius エネルギーは指数を可変にした族として定義していない
+            raise ValueError("Scholtes energy requires --exponent 2")
+        if not 0.0 < self.gradient_tolerance <= 1.0:
+            raise ValueError("--gradient-tolerance must lie in (0, 1]")
+        if not 0.0 <= self.relative_gradient_tolerance <= 1.0:
+            raise ValueError("--relative-gradient-tolerance must lie in [0, 1]")
+        if self.persistence_point_count is not None and not (
+            16 <= self.persistence_point_count <= 2_000
+        ):
+            # 変形の頂点数と PH の標本点数は役割が違うため、独立に検証する
+            raise ValueError("--ph-points must lie in [16, 2000]")
+        if self.optimizer not in OPTIMIZERS:
+            raise ValueError(f"unknown optimizer: {self.optimizer}")
+        if not 0.0 < self.fixed_step_size <= 64.0:
+            raise ValueError("--fixed-step-size must lie in (0, 64]")
+        if (
+            isinstance(self.random_seed, bool)
+            or not isinstance(self.random_seed, int)
+            or not 0 <= self.random_seed <= 2**64 - 1
+        ):
+            # bool は int の部分型だが、seed として True/False を受けるのは入力誤りを隠す
+            raise ValueError("--random-seed must lie in [0, 2^64 - 1]")
+        if not isfinite(self.initial_temperature) or not 0.0 < self.initial_temperature:
+            raise ValueError("--initial-temperature must be finite and positive")
+        if not isfinite(self.initial_temperature_scale) or self.initial_temperature_scale < 0.0:
+            raise ValueError("--initial-temperature-scale must be finite and nonnegative")
+        if not 0.0 < self.cooling_rate <= 1.0:
+            raise ValueError("--cooling-rate must lie in (0, 1]")
+        if not isfinite(self.minimum_temperature) or not (
+            0.0 < self.minimum_temperature < self.initial_temperature
+        ):
+            raise ValueError("--minimum-temperature must lie below --initial-temperature")
+        if not 0.0 < self.annealing_displacement_fraction <= 1.0:
+            raise ValueError("--annealing-displacement-fraction must lie in (0, 1]")
+
+    @property
+    def resolved_output_dir(self) -> Path:
+        return self.output_dir.resolve()
+
+    @property
+    def maximum_iterations(self) -> int:
+        """早期停止しない場合に許す更新試行数の上限を返す"""
+        # accepted step ではなく棄却を含む提案回数の上限を表す
+        return (self.frame_count - 1) * self.steps_per_frame
