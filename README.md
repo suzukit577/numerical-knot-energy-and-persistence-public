@@ -42,6 +42,8 @@ We applied three invertible linear maps with positive determinant to the same po
 Across 3 starting shapes for the figure-eight knot, the relative spread in final energy was 4.492%. Run `figure-eight-start-00` had the smallest clearance between edges at least three indices apart (1.82e-05). In its last frame, the closest nonadjacent edges were 7 and 24, with a cyclic gap of 15. These endpoints do not establish distinct local minima. Vertex repulsion does not act directly on edge interiors, so check the gradient, the closest pair and the reasons for rejected steps as well.
 <!-- generated:multistart:end -->
 
+Why does the spread grow to 26.261% with a larger budget? The [figure-eight follow-up](docs/figure-eight-stopping.md) traces the last accepted steps at 32, 48 and 64 vertices. All nine runs stopped before meeting the gradient tolerance.
+
 ![Normalized energy, diagram distance and clearance for three starts](docs/assets/multistart-comparison.svg)
 
 ## Run locally

@@ -2,7 +2,7 @@
 
 [日本語](ja/research-plan.md) · [Documentation](README.md)
 
-Plan updated November 15, 2026
+Plan updated December 28, 2026
 
 This plan specifies what to compare in the bundled examples and when to proceed. The model pages define the formulas and conventions. See [numerical results](numerical-results.md) for measurements and [output data](data-analysis.md) for file formats.
 
@@ -36,8 +36,8 @@ In the bundled examples the largest energy decrease and the largest diagram disp
 | Task | Prerequisites | Status | Completion criterion |
 | --- | --- | --- | --- |
 | N1. Document controls | Existing results, models and stopping rules | Examples documented. A study-wide comparison table is pending. | Separate fixed budgets from threshold stops. Link each result to settings, metrics and limitations. |
-| N2. Compare starting shapes | N1, fixed deformation family and stopping rules | Small multistart comparison available | Interpret endpoints together with gradients, clearances and stopping reasons. Unfinished descent cannot establish distinct local minima. |
-| N3. Separate discretization and analysis effects | N1 and N2, fixed grid and budget | Commands available. Systematic synthesis pending. | Tabulate vertex counts, optimizers and PH samples separately. Report failures, rejections and cost. |
+| N2. Compare starting shapes | N1, fixed deformation family and stopping rules | [Figure-eight replay](figure-eight-stopping.md) completed for 27 runs at three resolutions. Two starts failed at 96 vertices. | Interpret endpoints together with gradients, clearances and stopping reasons. Unfinished descent cannot establish distinct local minima. |
+| N3. Separate discretization and analysis effects | N1 and N2, fixed grid and budget | Figure-eight budget and resolution grid complete through 64 vertices. Independent PH sampling and optimizer comparisons remain open. | Tabulate vertex counts, optimizers and PH samples separately. Report failures, rejections and cost. |
 | N4. Establish scope | Results from N1–N3 | Pending | Distinguish shared, conditional and inconclusive observations. Link conclusions to measurements. |
 
 A comparison can be complete even when trends differ. Report the matched conditions, where observations reproduce and what remains uncertain. Update this table and its links as results become available.

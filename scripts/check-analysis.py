@@ -22,6 +22,7 @@ matplotlib.use("Agg")
 from compute_pd import finite_off_diagonal_pairs
 from energy_flow_animation import EnergyFlowAnimation
 from energy_flow_config import EnergyFlowConfig
+from inspect_multistart_stops import inspect_stops
 from knot_geometry import segment_distance
 from persistence_metrics import PersistenceMetrics
 
@@ -362,6 +363,24 @@ def check_multistart_dataset(work: Path) -> None:
     metadata = json.loads((output_dir / "results.json").read_text(encoding="utf-8"))
     if metadata["energy_model"] != "scholtes" or metadata["knots"] != ["trefoil"]:
         raise AssertionError("Unexpected multi-start metadata.")
+    stops = inspect_stops(output_dir)
+    if len(stops) != 2 or any(
+        row["iteration"] != 1 or row["reason"] != "maximum_iterations" for row in stops
+    ):
+        raise AssertionError("Unexpected termination after one iteration.")
+    summary = output_dir / "energy-flow" / "trefoil-start-00" / "summary.csv"
+    saved = summary.read_text(encoding="utf-8")
+    # Removing the terminal frame must prevent a comparison with the initial state.
+    summary.write_text("".join(saved.splitlines(keepends=True)[:2]), encoding="utf-8")
+    try:
+        inspect_stops(output_dir)
+    except ValueError as error:
+        if "replay differs from saved iteration" not in str(error):
+            raise
+    else:
+        raise AssertionError("A truncated summary passed the replay check.")
+    finally:
+        summary.write_text(saved, encoding="utf-8")
     runs = _load_rows(output_dir / "runs.csv")
     knots = _load_rows(output_dir / "knot-summary.csv")
     if len(runs) != 2 or len(knots) != 1 or int(knots["start_count"][0]) != 2:

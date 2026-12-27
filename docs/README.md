@@ -11,6 +11,8 @@ Each experiment starts from a polygonal knot. The solver reduces its energy whil
 3. Follow the [technical survey](technical-survey.md) to the definitions and original papers.
 4. Use the [setup guide](getting-started.md) to run an experiment locally.
 
+The [figure-eight follow-up](figure-eight-stopping.md) separates runs that used their iteration budget from those that could no longer take a step.
+
 The [research plan](research-plan.md) connects the initial observations to the proposed comparisons and lists their status and completion criteria.
 
 ## Models and measurements
