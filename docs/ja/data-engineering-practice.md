@@ -2,9 +2,9 @@
 
 [English](../data-engineering-practice.md) · [日本語の文書一覧](index.md)
 
-## 契約の正本
+## 計算条件と実行手順の確認先
 
-計算・出力契約は [詳細仕様](data-analysis.md)、実行 command は [セットアップと実行](getting-started.md)を正本とする。入力の種類と利用条件は [初期形状の入力](input-data.md)、同梱例の版と再生成は [同梱データ](examples.md)を参照する。
+計算条件と出力形式は [詳細仕様](data-analysis.md)、実行コマンドは [セットアップと実行](getting-started.md) で確認する。入力の種類と利用条件は [初期形状の入力](input-data.md)、同梱例の版と再生成は [同梱データ](examples.md) を参照する。
 
 入力は頂点座標であり、`compute_pd.py` は実際に解析した byte 列の SHA-256 と点数、次元、homology 次数、計算規約、Python・NumPy・HomCloud の版を `metadata.json` に保存する。座標の正規化条件を確認し、PH の birth/death は半径であって半径の二乗ではない。有限対と本質的生成時刻を別ファイルへ保存する。
 

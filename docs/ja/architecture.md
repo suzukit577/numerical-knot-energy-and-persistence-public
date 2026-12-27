@@ -8,7 +8,7 @@
 
 ![入力から表示までのデータフロー](../assets/data-flow.svg)
 
-図の正本は [TikZ ソース](../figures/data-flow.tex) である。GitHub は TikZ を直接表示しないため、コンパイル済み SVG を掲載している。
+図を変えるときは [data-flow.tex](../figures/data-flow.tex) を編集し、`make docs-figures` で SVG を再生成する。GitHub は TikZ を直接表示しないため、ここでは生成した SVG を使う。
 
 1. C++ が入力を閉多角形に変換し、比較用の可逆線形変形または全長 1 の等辺閉多角形上のエネルギー降下を計算する。
 2. Python が C++ と独立に離隔距離を再計算し、保存値を照合する。

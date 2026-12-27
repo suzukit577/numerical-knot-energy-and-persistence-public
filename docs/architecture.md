@@ -8,7 +8,7 @@ Follow a polygon from the C++ solver through Python analysis to the viewer. See 
 
 ![From input geometry to plots](assets/data-flow.svg)
 
-GitHub displays the SVG compiled from the [TikZ source](figures/data-flow.tex).
+To update the diagram, edit [data-flow.tex](figures/data-flow.tex) and run `make docs-figures`. GitHub displays the generated SVG because it cannot render TikZ directly.
 
 1. C++ constructs a closed polygon. It applies an invertible linear map for comparison or runs energy descent on unit-length equilateral polygons.
 2. Python recomputes clearance independently and compares it with the saved C++ values.

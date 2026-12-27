@@ -16,7 +16,7 @@
 
 Python の仮想環境は `.venv/`、キャッシュは `.cache/`、Eigen と HomCloud のビルドに必要なライブラリは `.native-env/` に置く。初回実行時には Eigen 3.4.0 の公式アーカイブを取得し、事前に記録した SHA-256 と照合する。macOS では GMP と MPFR もプロジェクト内にビルドする。システム全体の Python やシェル設定には手を加えない。
 
-文書中の TikZ 図を再生成する場合だけ、Tectonic と `pdftocairo` も使う。両コマンドを用意して `make docs-figures` を実行すると、`docs/figures/` の正本から `docs/assets/` の SVG を更新できる。通常の数値計算には不要である。
+文書中の TikZ 図を再生成する場合だけ、Tectonic と `pdftocairo` も使う。両コマンドを用意して `make docs-figures` を実行すると、`docs/figures/` の TikZ ファイルから `docs/assets/` の SVG を更新できる。通常の数値計算には不要である。
 
 ## 最初の構築
 

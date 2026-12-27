@@ -150,7 +150,7 @@
 
 `dashboard/` は保存済みデータだけを読む。`data_access.py` が入出力境界、`common_figures.py` が共通図、`deformation_figures.py` が形状と PH の同期表示、`history_figures.py` が時系列図、`deformation_views.py` が画面単位の構成、`app.py` が FastAPI の入口を担当する。
 
-`scripts/` は実装本体ではなく検査、環境構築、文書生成を担当する。特に `check-analysis.py` は C++ と Python の接続、`check-energy-variants.py` は追加エネルギーと一般入力、`check-dashboard.py` は画面のスモークテスト、`check-module-size.py` は module 行数を設計 review 用の弱い signal として報告し、`check-markdown-math.py` は GitHub 向け数式表記を検査する。`render-doc-figures.sh` は TikZ の正本を GitHub で表示する SVG へ変換する。
+`scripts/` には、検査、環境構築、文書生成のスクリプトがある。`check-analysis.py` は C++ と Python の連携、`check-energy-variants.py` は追加のエネルギーと一般入力、`check-dashboard.py` は画面の基本動作、`check-markdown-math.py` は GitHub 向けの数式表記を検査する。`check-module-size.py` が報告するモジュールの行数は、設計を見直す際の参考にする。`render-doc-figures.sh` は `docs/figures/` の TikZ ファイルを GitHub で表示する SVG に変換する。
 
 ## 変更時の判断
 

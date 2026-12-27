@@ -59,7 +59,7 @@ Claude Code は、finding がない場合も含め、完了した review を `.a
 
 既存の `current.md` がある場合は、内容を判断材料にせず `.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md` へ移してから新しい結果を書く。Artifact には review 日時、base／head または対象 diff、確認した requirement・文書・test、summary、finding、未確認領域、残る不確実性を記録する。各 finding には `Codex validation: UNREVIEWED` を付ける。
 
-`.ai/reviews/` は local-only の一時成果物であり、Git 管理しない。Credential、個人の絶対 path、private data、不要な code 全文を転記しない。Codex は各 finding を検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commit を artifact へ追記する。恒久的な設計判断だけを architecture、ADR、仕様、test へ反映し、raw review を正本にしない。
+`.ai/reviews/` は local-only の一時成果物であり、Git 管理しない。Credential、個人の絶対 path、private data、不要な code 全文を転記しない。Codex は各 finding を検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commit を artifact へ追記する。恒久的な設計判断だけを architecture、ADR、仕様、test へ反映し、レビューの原文だけに判断を残さない。
 
 ## Verification
 
