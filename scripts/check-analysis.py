@@ -8,13 +8,19 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
+import matplotlib
 import numpy as np
+from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "analysis"))
 
+matplotlib.use("Agg")
+
 from compute_pd import finite_off_diagonal_pairs
+from energy_flow_animation import EnergyFlowAnimation
 from energy_flow_config import EnergyFlowConfig
 from knot_geometry import segment_distance
 from persistence_metrics import PersistenceMetrics
@@ -305,6 +311,30 @@ def check_energy_flow_dataset(work: Path) -> None:
             if not np.isfinite(summary[column]).all():
                 raise AssertionError(f"Nonfinite persistence metric in {column}: {knot}")
         np.testing.assert_allclose(summary["bottleneck_from_initial"][0], 0.0, atol=1e-12)
+
+    check_flow_gif(output_dir / "trefoil", work)
+
+
+def check_flow_gif(dataset: Path, work: Path) -> None:
+    """Encode the three computed frames without ImageMath binary operations."""
+    animation = EnergyFlowAnimation(
+        trajectory=_load_rows(dataset / "trajectory.csv"),
+        summaries=_load_rows(dataset / "summary.csv"),
+        pairs=_load_rows(dataset / "pairs.csv"),
+        display_name="Trefoil",
+        energy_label="Fukuhara-type energy",
+    )
+    gif = work / "flow.gif"
+    # Exercise the Pillow GIF encoder for CVE-2026-137940 and skip the separate MP4 encoder.
+    with (
+        patch("PIL._imagingmath.binop", side_effect=AssertionError) as binary,
+        patch("imageio.v2.get_writer"),
+    ):
+        animation.write(gif, work / "flow.mp4")
+        binary.assert_not_called()
+    with Image.open(gif) as image:
+        if image.n_frames != len(animation.summaries):
+            raise AssertionError("The GIF does not contain one frame per summary row.")
 
 
 def check_multistart_dataset(work: Path) -> None:

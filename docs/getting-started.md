@@ -220,6 +220,10 @@ make check-security
 
 Use Ruff for Python, clang-format for C++ and shfmt for shell scripts. `make check-security` audits locked Python dependencies, runs static analysis and executes C++ tests with ASan and UBSan. Module length prompts review. Split geometry, objectives, constraints, search, I/O, plotting or orchestration when dependencies, lifetimes, tests or reasons to change differ. Keep algorithms near their invariants so the control flow remains clear.
 
+On 2026-12-27, the audit flagged [Pillow 13.0.0](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) for a crash in ImageMath integer division and remainder operations. PyPI had no patched release. The [analysis check](../scripts/check-analysis.py) renders a three-frame GIF from a trefoil run and fails if that path uses ImageMath binary operations. Once a patched version is available, update the `analysis` group in `pyproject.toml` and `uv.lock`, then rerun `make check-analysis` and `make check-security`.
+
+The [audit check](../scripts/check_dependency_audit.py) reports only `CVE-2026-137940` in Pillow 13.0.0 as a warning. This exception applies through January 31, 2027 (Japan time) and ends earlier if `pip-audit` lists a fixed version for that finding. Any other finding or an incomplete audit fails the check.
+
 ## Reruns and recovery
 
 See [data handling](data-engineering-practice.md) for updates, partial failures and completion checks.

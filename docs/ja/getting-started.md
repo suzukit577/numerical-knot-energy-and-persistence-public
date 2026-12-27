@@ -220,6 +220,10 @@ make check-security
 
 Python は Ruff、C++ は clang-format、シェルは shfmt で整形する。`make check-security` は、ロック済み Python 環境の既知脆弱性、Python の静的所見、C++ 数値検査の ASan/UBSan 実行をまとめて確認する。モジュールの行数は複雑性を調べる弱い signal とし、分割の合否条件にはしない。分割は、数値幾何、目的関数、制約、探索、外部 I/O、可視化、実行制御等の変更理由、dependency、lifecycle、test boundary が異なる場合に行う。関連する algorithm と不変条件は、制御 flow を追える範囲へ局所化する。
 
+2026-12-27 の監査で、[Pillow 13.0.0 の脆弱性](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)を検出した。ImageMath で整数の除算や剰余を計算すると、異常終了することがある。この時点で PyPI に修正版はなかった。[解析のテスト](../../scripts/check-analysis.py)では、三葉結び目の計算結果から 3 フレームの GIF を生成し、その過程で ImageMath の二項演算を呼ぶと失敗する。修正版が公開されたら、`pyproject.toml` の `analysis` グループと `uv.lock` を更新し、`make check-analysis` と `make check-security` を再実行する。
+
+[監査スクリプト](../../scripts/check_dependency_audit.py)は、Pillow 13.0.0 の `CVE-2026-137940` だけを警告扱いにする。期限は日本時間の 2027 年 1 月 31 日までとする。期限内でも `pip-audit` が修正版を報告した場合は、その指摘で監査が失敗する。ほかの脆弱性を検出した場合や監査を完了できなかった場合も失敗する。
+
 ## データの再実行と復旧
 
 保存結果の更新、部分失敗からの再実行、完了判定は [データ処理の実践手順](data-engineering-practice.md) を参照する。

@@ -236,7 +236,11 @@ check-sanitizers: native-deps
 
 check-security: security-setup check-sanitizers
 	.venv/bin/bandit -q -r analysis dashboard scripts --severity-level medium --confidence-level medium
-	.venv/bin/pip-audit --local
+	.venv/bin/python scripts/test_dependency_audit.py
+	@audit_status=0; \
+	report="$$(.venv/bin/pip-audit --local --strict \
+		--format json --desc off --progress-spinner off)" || audit_status=$$?; \
+	printf '%s\n' "$$report" | .venv/bin/python scripts/check_dependency_audit.py "$$audit_status"
 
 clean:
 	rm -rf .build
