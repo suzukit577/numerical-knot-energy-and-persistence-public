@@ -1,3 +1,5 @@
+import { useText } from "./language";
+import { LanguageButton } from "./LanguageButton";
 // Manage view selection, pending requests and semantic markup.
 import { useEffect, useRef, useState } from "react";
 import { Chart } from "./Chart";
@@ -24,26 +26,31 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
 
 /** Render table entries as text with a caption and column headers. */
 function Blocks({ blocks }: { blocks: Block[] }) {
+  const t = useText();
   return (
     <div className="blocks">
       {blocks.map((block, index) => {
         switch (block.kind) {
           case "heading":
-            return <h2 key={index}>{block.text}</h2>;
+            return <h2 key={index}>{t(block.text)}</h2>;
           case "text":
-            return <p key={index}>{block.text}</p>;
+            return <p key={index}>{t(block.text)}</p>;
           case "notice":
             return (
               <p key={index} className={`notice ${block.tone}`}>
-                {block.text}
+                {t(block.text)}
               </p>
             );
           case "metric":
             return (
               <dl className="metric" key={index}>
-                <dt>{block.text}</dt>
+                <dt>{t(block.text)}</dt>
                 <dd>{block.value}</dd>
-                {block.delta && <dd>Change {block.delta}</dd>}
+                {block.delta && (
+                  <dd>
+                    {t("Change")} {block.delta}
+                  </dd>
+                )}
               </dl>
             );
           case "figure":
@@ -51,7 +58,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
           case "details":
             return (
               <details key={index}>
-                <summary>{block.text}</summary>
+                <summary>{t(block.text)}</summary>
                 <Blocks blocks={block.children} />
               </details>
             );
@@ -59,12 +66,12 @@ function Blocks({ blocks }: { blocks: Block[] }) {
             return (
               <div key={index} className="table-scroll">
                 <table>
-                  <caption>{block.text || "Saved measurements"}</caption>
+                  <caption>{t(block.text || "Saved measurements")}</caption>
                   <thead>
                     <tr>
                       {block.columns.map((column) => (
                         <th key={column} scope="col">
-                          {column}
+                          {t(column)}
                         </th>
                       ))}
                     </tr>
@@ -97,6 +104,7 @@ function Controls({
   onSubmit: (values: Record<string, string>) => void;
   busy: boolean;
 }) {
+  const t = useText();
   const [draft, setDraft] = useState<Record<string, string>>({});
   useEffect(
     () =>
@@ -113,7 +121,7 @@ function Controls({
       className="controls"
       action="/"
       method="get"
-      aria-label="View settings"
+      aria-label={t("View settings")}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(draft);
@@ -123,7 +131,7 @@ function Controls({
         const id = `control-${index}`;
         return (
           <div className="field" key={control.key}>
-            <label htmlFor={id}>{control.label}</label>
+            <label htmlFor={id}>{t(control.label)}</label>
             {control.kind === "select" ? (
               <select
                 id={id}
@@ -142,7 +150,7 @@ function Controls({
               >
                 {control.options.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -171,13 +179,14 @@ function Controls({
         );
       })}
       <button type="submit" disabled={busy}>
-        Update view
+        {t("Update view")}
       </button>
     </form>
   );
 }
 
 export function App() {
+  const t = useText();
   const [catalog, setCatalog] = useState<Catalog>();
   const [viewId, setViewId] = useState("");
   const [selection, setSelection] = useState<Record<string, string>>({});
@@ -185,6 +194,11 @@ export function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    document.title = view
+      ? `${t(view.title)} | ${t("Knot energy and persistence")}`
+      : t("Knot energy and persistence");
+  }, [view, t]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -219,7 +233,7 @@ export function App() {
       .then((result) => {
         if (controller.signal.aborted) return;
         setView(result);
-        document.title = `${result.title} | Knot persistence`;
+
         heading.current?.focus();
       })
       .catch((error) => {
@@ -233,14 +247,15 @@ export function App() {
   return (
     <>
       <a className="skip" href="#content">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <header>
-        <p className="eyebrow">LOCAL RESEARCH VIEWER</p>
-        <h1>Knot energy and persistence</h1>
-        <p>Compare saved shapes, measurements and birth–death pairs.</p>
+        <LanguageButton />
+        <p className="eyebrow">{t("LOCAL RESEARCH VIEWER")}</p>
+        <h1>{t("Knot energy and persistence")}</h1>
+        <p>{t("Compare saved shapes, measurements and birth–death pairs.")}</p>
       </header>
-      <nav aria-label="Experiments">
+      <nav aria-label={t("Experiments")}>
         {catalog?.views.map((item) => (
           <button
             type="button"
@@ -251,24 +266,24 @@ export function App() {
               setSelection({});
             }}
           >
-            {item.title}
-            {!item.available && " (no data)"}
+            {t(item.title)}
+            {!item.available && t(" (no data)")}
           </button>
         ))}
       </nav>
       <main id="content">
         <h2 ref={heading} tabIndex={-1}>
-          {view?.title ?? "Experiment data"}
+          {t(view?.title ?? "Experiment data")}
         </h2>
-        {busy && <progress aria-label="Loading experiment data" />}
+        {busy && <progress aria-label={t("Loading experiment data")} />}
         {error && (
           <div role="alert">
-            <p>{error}</p>
+            <p>{t(error)}</p>
             <button
               type="button"
               onClick={() => setRetry((value) => value + 1)}
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         )}
@@ -284,7 +299,9 @@ export function App() {
         )}
       </main>
       <footer>
-        This view reads saved data only. Numerical checks cannot prove that knot type is preserved.
+        {t(
+          "This view reads saved data only. Numerical checks cannot prove that knot type is preserved.",
+        )}
       </footer>
     </>
   );
