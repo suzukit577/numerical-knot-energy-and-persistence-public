@@ -39,3 +39,5 @@ The [research plan](research-plan.md) connects the initial observations to the p
 ## Development
 
 The [project history](project-history.md) summarizes the major design changes. See [Contributing](../CONTRIBUTING.md) for code, documentation and testing conventions.
+
+See the [implementation policy](../AGENTS.md), [review criteria](../REVIEW.md) and [Claude Code review instructions](../CLAUDE.md).

@@ -47,3 +47,5 @@
 [保存・再実行・復旧の手順](data-engineering-practice.md)から、対象の契約と合成入力による検証へ進む。
 
 [開発への参加](contributing.md)
+
+[作業指針](AGENTS.md)・[レビューの確認項目](REVIEW.md)・[Claude Code のレビュー手順](CLAUDE.md)
