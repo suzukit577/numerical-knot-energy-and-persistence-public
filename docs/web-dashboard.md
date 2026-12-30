@@ -8,6 +8,8 @@ Browse saved shapes alongside the corresponding persistence diagrams, histories,
 React and TypeScript render the interface. FastAPI and Python load data and build figures using the existing Plotly functions.
 The viewer never reruns the solver or HomCloud, changes CSV or JSON files, or uploads data.
 
+The dashboard opens in English. Choose **日本語** or **English** to switch languages without losing the selected view, filters or frame. The browser remembers this choice when local storage is available. The interface translates captions and plot labels locally. Measurements, identifiers and filenames stay as recorded. Edit the label pairs in `frontend/src/messages.ja.json` and the rules for labels with computed values in `frontend/src/language.ts`.
+
 ## Startup and data directories
 
 Install Node.js 22.12 or later and npm.

@@ -52,6 +52,8 @@ To explore the bundled examples, install Python 3.11 or later, [uv](https://docs
 
 To run the numerical experiments, use a Git clone and a C++20 compiler. Run `make python-setup numerics`, then `make check-analysis` and `make knot-energy-flow`. Results go to `output/analysis/`. The [setup guide](docs/getting-started.md), [optimization details](docs/manifold-optimization.md) and [output formats](docs/data-analysis.md) explain the input conventions and how to reproduce the runs.
 
+The dashboard opens in English. Choose **日本語** or **English** to switch languages without losing the selected view, filters or frame. The browser remembers this choice when local storage is available.
+
 ![A saved deformation and its persistence diagram in the local dashboard](docs/assets/dashboard-overview.png)
 
 The [dashboard](docs/web-dashboard.md) listens on the loopback interface only. The solver records the Git commit and whether the working tree has changes. Dependencies and caches stay in `.venv/`, `.native-env/` and `.cache/`.

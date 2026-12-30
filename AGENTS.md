@@ -1,76 +1,74 @@
-# Repository Agent Policy
+# Repository agent policy
 
-## 目的
+[日本語](docs/ja/AGENTS.md)
 
-このリポジトリは、折れ線結び目のエネルギー降下、点群のパーシステントホモロジー、数値検査、可視化を再現可能な形で扱う個人研究プロジェクトである。
+## Purpose
 
-## 作業前に読む文書
+This personal project studies energy descent for polygonal knots and the persistent homology of point clouds. Keep the computations, numerical checks and visualizations reproducible.
 
-- [README](README.md)
-- [開発への参加](CONTRIBUTING.md)
-- [文書一覧](docs/README.md)
-- 既存研究との関係を変更するときは [技術サーベイ](docs/technical-survey.md)
-- 数値モデルを変更するときは [Scholtes の離散 Möbius エネルギー](docs/scholtes-mobius-energy.md)、[Fukuhara 型エネルギー](docs/fukuhara-type-energy.md)、[閉等辺多角形上の最適化](docs/manifold-optimization.md)
-- データ形式を変更するときは [出力データ](docs/data-analysis.md)
-- 責務境界を変更するときは [実装の構成](docs/architecture.md)
-- Review を行うときは [REVIEW.md](REVIEW.md)
+## Read first
 
-## 実装原則
+Start with the [README](README.md), [contributing guide](CONTRIBUTING.md) and [documentation index](docs/README.md). Consult the relevant material for each change.
 
-共通の実装規律は [Karpathy Guidelines の固定 revision](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md) を直接参照する。本文はこのリポジトリへ複製しない。
+- Prior work and comparisons with published results are covered in the [technical survey](docs/technical-survey.md).
+- For numerical models, read about [Scholtes' discrete Möbius energy](docs/scholtes-mobius-energy.md), [Fukuhara-type energy](docs/fukuhara-type-energy.md) and [optimization on closed equilateral polygons](docs/manifold-optimization.md).
+- Check the [output formats](docs/data-analysis.md) before changing the data layout and the [architecture](docs/architecture.md) before moving responsibilities.
+- For reviews, follow [REVIEW.md](REVIEW.md).
 
-- 実装前に既存コード、数理上の前提、入出力、検証方法を確認する。
-- 要求を満たす最小の変更を選び、将来用途だけを理由に抽象化や依存関係を増やさない。
-- 無関係な整形、移動、rename、refactor を混ぜない。
-- 観測可能な完了条件を定め、検証結果と未確認事項を分けて報告する。
-- 不可逆な変更、公開範囲の変更、外部 service、課金、研究上の主張変更は人間が最終判断する。
+## Implementation
 
-## 数理と数値計算の境界
+Follow the [pinned Karpathy Guidelines](https://github.com/multica-ai/andrej-karpathy-skills/blob/64723a49ea6117894304eb491f0d32a60570bf45/skills/karpathy-guidelines/SKILL.md) directly. Keep their full text outside this repository.
 
-- 定義、仮定、既知結果、独自導出、数値的観察、未解決事項を区別する。
-- 目的関数、定義域、制約、正規化、単位、境界条件、離散化を明示する。
-- 有限精度の検査や有限標本の計算例を、一般的な定理、形式認証、収束保証として表現しない。
-- 実装を変更した場合は、エネルギー減少、等辺制約、非隣接辺距離、自己交差検査、PH の規約に与える影響を確認する。
-- 公開モデルの出典と、この実装固有の離散化・射影・更新則を混同しない。
+- Check the current code, mathematical assumptions, inputs, outputs and verification procedure before editing.
+- Use the smallest change that meets the requirement. Avoid speculative abstractions, extra dependencies and unrelated formatting, moves, renaming or refactoring.
+- Define observable acceptance criteria. Separate checks performed from unresolved questions.
+- The owner decides on irreversible changes, publication scope, external services, spending and changes to research claims.
 
-## 実装と文書
+## Mathematical and numerical claims
 
-- このリポジトリは個人研究プロジェクトである。リポジトリ自身や成果物を `product`、プロダクト、製品と呼ばず、文脈に応じてプロジェクト、研究、実装、システムを使う。外部仕様の正式名称や数学上の直積など、別概念の canonical term は維持する。
-- 独自の数値幾何と最適化は C++20、PH 計算・集計・可視化は Python を基本とする。
-- Module の行数は複雑性を調べる弱い signal としてだけ使い、行数だけを理由に分割しない。300 行未満は通常の範囲、300–500 行は凝集していれば許容、500–700 行は変更理由・分岐・状態・依存が増えている場合に責務を確認し、700–1000 行は自然な境界と file 間移動を比較する。1000 行超は原則として分割候補だが、単一 algorithm、生成 code、宣言的 data 等の保持理由を説明できる場合は例外とする。
-- 分割は、domain concept、外部 integration、persistence、独立 algorithm、dependency、lifecycle、security boundary、test boundary 等、変更理由が異なる説明可能な境界で行う。関連する数値計算と不変条件は局所化し、pass-through module、単一用途の factory・interface・wrapper、行数だけを根拠にした review finding を作らない。
-- Python の docstring とインラインコメントは英語で書く。C++ の説明コメントも英語を基本とし、数式、単位、不変条件、設計理由を説明する。各モジュールの冒頭で責務と隣接モジュールとの境界を示す。
-- README は公開入口、`docs/README.md` は詳細文書の索引とする。公開文書・画面・CLI は英語を基本にし、日本語の文書は `docs/ja/` に置く。日英の相互リンク、数式・条件・根拠・限界、生成レポートの一致を検査する。文書を追加・移動したら索引と参照元を同じ変更で更新する。
-- 数式は GitHub が対応する `$...$` と `math` code block を使う。日本語と英字略語、数字、インラインコード、インライン数式の境界には半角スペースを入れる。ただし、句読点、括弧、自然な複合語との境界には不要。
-- `examples/` は再生成可能な小規模計算例である。外部 data を追加する場合は、README に provider、source URL、取得手順、version、保存先、Git／再配布境界を記載する。
+- Distinguish definitions, assumptions, established results, original derivations, numerical observations and open questions.
+- Specify the objective function, domain, constraints, normalization, units, boundary conditions and discretization.
+- Finite-precision checks and finite samples cannot establish a general theorem, formal certification or guarantee of convergence.
+- Check how implementation changes affect energy decrease, equal edge lengths, distances between nonadjacent edges, self-intersection tests and persistent homology (PH) conventions.
+- Attribute published models and distinguish their definitions from the discretization, projection and update rules used here.
 
-### 抽象化とモジュール境界のセルフレビュー
+## Code and documentation
 
-- 実装の追加・変更時には、既存の責務境界を `KEEP`、`MERGE`、`SPLIT` で再評価する。判定根拠は行数ではなく、domain concept、変更理由、依存方向、状態と lifecycle、不変条件、安全境界、test boundary とする。
-- 型名と module 名は、実装が実際に保証する性質を表す。呼出側に検査を委ねている性質や、将来実現したい性質を名前で保証したように見せない。
-- 抽象基底 class や interface は、複数の実装が現に存在する場合、または外部 integration、security、topology guard など独立に保つべき境界がある場合に置く。実装が一つしかなく、将来差し替える可能性だけが理由なら具体 class を使う。
-- Class は、状態、lifecycle、不変条件、複数操作の整合性をまとめる場合に使う。状態を持たない一度限りの変換には、薄い wrapper class、factory、pass-through module を追加しない。
-- CLI は引数解釈と直列化に限定し、数式、domain model、変形、最適化、PH 指標を埋め込まない。複数の実行器に同じ多段処理と状態遷移が現れた場合は、共有する lifecycle class へ集約する。
-- 既存抽象を変更するときは、全 call site、test、文書を `rg` で確認する。未使用の interface、wrapper、関数、import は、利用箇所がないことを確認して削除する。
-- 境界変更後は、CLI、CSV／JSON schema、数式、数値的不変条件を変更前後で比較する。意図しない変更を避け、浮動小数点の最下位桁だけが変わる場合も検証結果として区別する。
-- 責務境界を変更した同じ作業で `docs/architecture.md` と `docs/module-guide.md` を更新し、実装されていない拡張点を存在する設計として説明しない。
+- Use project, study, implementation or system when referring to this work and its outputs. Avoid product terminology. Preserve formal external names and mathematical terms such as Cartesian product.
+- Use C++20 for numerical geometry and optimization. Use Python for PH, summaries and visualization.
+- Treat module length as a weak signal of complexity. Under 300 lines is typical and 300–500 is acceptable for a cohesive module. At 500–700, check responsibilities when branches, dependencies, state or reasons for change multiply. At 700–1000, weigh natural boundaries against the cost of moving between files. Consider splitting above 1000 unless there is a reason to keep a single algorithm, generated code or declarative data together. Never split a module or report a finding based on length alone.
+- Split at boundaries that change for different reasons, such as domain concepts, integrations, persistence, standalone algorithms, dependencies, lifecycles, security and tests. Keep related computations and invariants together. Avoid pass-through modules and single-use factories, interfaces and wrappers.
+- Write Python docstrings and inline comments in English. Use English for explanatory C++ comments by default. Document formulas, units, invariants and reasons for design choices. Open each module with its purpose and its boundaries with adjacent modules.
+- Use the README as the public entry point and `docs/README.md` as the index. Use English by default in public documents, the UI and CLI. Put Japanese documents in `docs/ja/`. Check reciprocal links, formulas, conditions, evidence, limitations and consistency with generated reports. Update the index and references when adding or moving documents.
+- Use GitHub's `$...$` and fenced `math` blocks. In Japanese text, separate Latin abbreviations, numbers, inline code and inline math with a space, except at punctuation, parentheses and natural compound boundaries.
+- Keep small reproducible calculations in `examples/`. For external data, document the provider, URL, acquisition steps, version, storage location, tracking rules and redistribution limits in the README.
 
-## Local-only Context
+### Reviewing abstractions and module boundaries
 
-- 個人用のエージェント設定と外部から得た非公開情報を実装の根拠にせず、Git 管理するファイルにも転記しない。実装方針や挙動は、このリポジトリのコード、数理モデル、API、データスキーマ、テスト、設計書を照合して確認する。
-- Commit前にstaged diffを確認し、credential、個人の絶対path・識別子、勤務先・顧客情報、未承認のprivate materialを除外する。
+- Reassess existing responsibilities on each implementation change. Choose `KEEP`, `MERGE` or `SPLIT` based on domain concepts, reasons for change, dependency direction, state and lifecycles, invariants, safety boundaries and tests.
+- Name types and modules for properties they actually enforce. Avoid implying guarantees that callers must check or that exist only as future goals.
+- Use a base class or interface when multiple implementations exist or when a boundary such as an external integration, security control or topology guard needs isolation. Prefer a concrete class when the only other reason is a possible future replacement.
+- Use classes for state, lifecycles, invariants and consistency across operations. Avoid thin wrappers for one-off stateless transformations.
+- Limit CLI code to argument handling and serialization. Keep formulas, domain models, deformations, optimization and PH metrics in the implementation. If several runners repeat a multistep process and its state transitions, consolidate the lifecycle in a shared class.
+- Before changing an abstraction, use `rg` to check callers, tests and documentation. Confirm that interfaces, wrappers, functions or imports are unused before removing them.
+- Compare the CLI, CSV and JSON schemas, formulas and numerical invariants before and after boundary changes. Report any differences, even those limited to the least significant digits of floating-point values.
+- Update `docs/architecture.md` and `docs/module-guide.md` with the change. Describe only implemented extension points.
 
-## Cross-Agent workflow
+## Local information
 
-- Codex は主実装 Agent、Claude Code は独立 reviewer、人間は最終意思決定者とする。
-- Agent 間の一次資料は requirement、repository、Git diff、test 結果とする。
-- Claude Code は `REVIEW.md` に従い、明示的に修正を依頼されない限り review 中に file を変更しない。
-- Codex は finding を盲目的に採用せず、`VALID`、`PARTIALLY_VALID`、`INVALID` に分類し、成立する問題だけを修正する。
-- `AGENTS.md`、`CLAUDE.md`、`REVIEW.md` は project 共通契約として Git 管理する。`CLAUDE.local.md`、`.claude/settings.local.json`、`.agent-handoff.md` は local-only とする。
+Use repository code, mathematical models, API contracts, data schemas, tests and design documents to verify behavior. Keep local agent settings and external private information out of implementation decisions and tracked files. Inspect the staged diff before committing. Exclude credentials, personal paths and identifiers, employer or client information and unapproved private material.
 
-## 検証
+## Implementation and independent review
 
-変更範囲に応じて次を実行する。
+Codex implements changes, Claude Code reviews independently and the owner makes final decisions. Use requirements, repository contents, diffs and test or evaluation results as evidence. Verify the implementer's claims independently.
+
+Follow [the review policy](REVIEW.md). Reviewers leave project files unchanged unless the owner explicitly requests fixes. Codex classifies each finding as `VALID`, `PARTIALLY_VALID` or `INVALID` and addresses only confirmed issues.
+
+Track `AGENTS.md`, `CLAUDE.md` and `REVIEW.md`. Keep `CLAUDE.local.md`, `.claude/settings.local.json` and `.agent-handoff.md` local.
+
+## Verification
+
+Run the checks relevant to the change.
 
 ```sh
 make format-check
@@ -79,60 +77,50 @@ make check-dashboard DEFORMATION_DATA=examples/deformation ENERGY_FLOW_DATA=exam
 git diff --check
 ```
 
-生成物、仮想環境、cache、個人 path、秘密情報を Git へ追加しない。Commit と push は明示的に依頼された場合だけ行う。
+Exclude generated files, virtual environments, caches, personal paths and secrets from Git. Commit and push only on explicit request.
 
-## 可読性と日本語の推敲
+## Readability and Japanese prose
 
-- 公開文書は英語を入口にし、日本語版と相互にリンクする。更新時は両言語の条件、数値、制約を照合する。
-- 図表を変更するときは、入力データ、編集するスクリプトや設定、再生成するファイルを明記する。参照先と編集箇所を具体名で示し、反映方法や不一致の扱いが未確認ならその旨を書く。
+Use English for the entry point and cross-link the Japanese edition. Compare the conditions, figures and limitations after each change. When editing a figure or table, identify the input data, editable script or configuration, and outputs to regenerate. State what to consult and what to edit. Flag any unverified update or conflict procedure. Preserve mathematical guarantees and output formats across C++ computations, Python analysis, the CLI and written results.
 
-C++ の数値計算、Python の解析、CLI と研究文書に適用する。数理上の保証範囲と既存の出力形式を保つ。
+### Code review
 
-### コードと説明の照合
+- Check that types, variables and tests refer to the actual energy, gradient, equal-length constraint, separation distance and PH radius convention. Numerical monitoring does not prove preservation of topology.
+- Before reporting a naming error or a redundant guard, inspect the types, callers, callees, specifications and tests. Locate the runtime checks that enforce invariants for degenerate configurations, nonfinite inputs, array shapes and files from outside the application.
+- Report unknown reasons for thresholds, caps, retries and fallbacks without inventing explanations.
+- Check names, comments, test descriptions and complex expressions against behavior. Review branches, variable lifetimes, responsibility boundaries and test setup as needed. Keep clear short expressions and guards.
+- Avoid repeating formatter, lint and type diagnostics. During review keep code unchanged and identify the evidence and likely failure or misunderstanding. Put unknowns under `Areas not verified` and preferences under optional suggestions.
 
-- エネルギー、勾配、等辺制約、離隔距離、PH の半径規約を、型名・変数名・テスト名と対応させる。数値的な監視を位相保存の証明と呼ばない。
-- 関連する型、呼び出し元・呼び出し先、仕様、テストを確認してから、命名の不一致や不要な防御を指摘する。退化配置、非有限値、入力形状、外部ファイルへの検査は、不変条件を保証する実行箇所を確認してから評価する。
-- 閾値、上限、retry、fallback の採用理由を推測でコメントへ補わない。根拠が見つからない理由は未確認事項として報告する。
-- 名前、コメント、テスト名と実際の動作、複雑な式を毎回確認する。分岐、変数の寿命、責務分割、テストの準備と期待値は変更内容に応じて確認し、短い式やガード節を一律に展開しない。
-- Formatter、lint、型検査で検出済みの内容を可読性の指摘として重ねない。レビューだけの依頼ではコードを変更せず、根拠と具体的な誤読・失敗の影響を示す。根拠不足は `Areas not verified`、好みだけの提案は任意事項へ分ける。
+### Editing Japanese
 
-### 日本語の意味を保つ推敲
+Preserve claims, conditions, exceptions, negation, quantities, order, comparisons, certainty and tense. Keep permission, ability, obligation and guarantee distinct. Distinguish completed, current and planned behavior.
 
-- 主張、条件、例外、否定の対象、数量、順序、比較対象、確実性を保つ。許可・能力・義務・保証、完了した変更・現在の動作・予定を言い換えで入れ替えない。
-- 主体、原因、担当、数値、設計意図を資料にないまま補わない。曖昧な箇所は確定できる範囲だけ直し、確認事項は読者向け本文と分けて報告する。
-- 技術説明の擬人化や抽象名詞は、実装で確認できる入力・処理・出力・条件へ直す。定着した専門語、数式、識別子、引用は保ち、単語の一律置換は行わない。
-- 元の常体・敬体と指定された見出しを保つ。読点や文長の数値目標を強制せず、修飾関係が変わる読点と必要な対比を残す。理由、導出、例、制約を短文化のために削らない。
-- 推敲後は原文・資料・diff を照合し、意味の追加・欠落、見出しや参照の破損がないか確認する。既存の表記・コメント規約を優先し、推敲だけを理由に実装や検証の保証範囲を変更しない。
+Avoid inventing actors, causes, owners, values or intentions. Explain inputs, operations, outputs and conditions concretely. Report unresolved questions outside the reader-facing text. Keep established terms, equations, identifiers, quotations, register, required headings, meaningful punctuation, reasoning, derivations, examples and constraints. Avoid mechanical substitutions and sentence-length targets.
 
-参考は[可読性レビューの記事](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d)と [yomiyasu 2.5.0 の固定コミット](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md)。外部スキルの全文・スクリプト・権限設定は導入せず、このプロジェクトに必要な判断基準を記載した。参照先の更新は差分を確認してから採用する。
+Compare the revised text with the original, supporting material and diff. Check links and headings. Preserve local formatting and comment conventions and the scope of verified guarantees.
 
-### 応答終了前の自己レビュー hook
+See the [readability article](https://qiita.com/ZHAOJIAYI/items/cac18ca08732455c0f7d) and [pinned yomiyasu 2.5.0 revision](https://github.com/nanaism/yomiyasu/blob/8394e099486aaa2e28cf89992e46f5ebe5ed839d/skills/yomiyasu/SKILL.md). Review upstream changes before adoption. Keep external scripts, permissions and full skill text out of this project.
 
-Codex の `.codex/hooks.json` と Claude Code の `.claude/settings.json` は、`Stop` で `scripts/agent_review_stop.py` を実行する。最初の終了要求で同じセッションに可読性と日本語推敲の確認を要求し、`stop_hook_active` が真の継続では再要求しない。対象はその依頼で自分が変更した箇所と最終回答案に限定する。
+### Stop hook
 
-これは既存の規則を再確認するための hook であり、独立レビューや意味保持の自動判定ではない。yomiyasu の upstream 検査スクリプトは実行しない。ファイルの一括読取・自動書換え・会話ログ保存・別 Agent の起動・外部送信を行わず、既存の Git hook と検証を維持する。
+Codex and Claude Code register `scripts/agent_review_stop.py` in `.codex/hooks.json` and `.claude/settings.json`. On the first Stop event, review only this session's changes and proposed answer. Do not repeat when `stop_hook_active` is true. This is a reminder. It provides neither independent review nor automatic verification of meaning.
 
-Codex は新規・変更した hook の信頼確認を必要とする。設定後は対象プロジェクトを開き直し、`/hooks` または Settings > Hooks で定義を確認して有効化する。信頼確認前は設定済みでも実行されない。Claude Code もセッションを開き直して `/hooks` で登録を確認する。
+Do not launch upstream checks, bulk reads, automatic edits, conversation logging, another agent or external transmission for this step. Keep existing Git hooks and verification steps. Reopen the project and trust new or modified Codex hooks under `/hooks` or Settings > Hooks before expecting them to run. Reopen Claude Code and confirm registration under `/hooks`.
 
-## 仕様の理解と階層化した説明
+## Explaining decisions
 
-- 非自明な変更の前に、目的、対象外、期待する挙動、失敗条件、完了条件を既存の仕様・Issue・作業記録に整理する。既存資料で判断できる事項は調べて進め、結果を左右する未決事項だけを推奨案と影響を添えて確認する。
-- 説明の導線は [文書索引](docs/README.md) → [実装構成](docs/architecture.md)・関連する数理文書 → [出力データ](docs/data-analysis.md)・対応するコードと検証 とする。変更の要点から入り、必要な判断だけを掘り下げられるようにする。詳細を複数の文書で管理せず、定義や手順を説明した節へリンクする。
-- 主要な設計判断には見出しまたは識別子を付け、採用理由、代替案、成立条件、採用しない場合の影響を、仕様・コード・テストの根拠と結び付ける。定義域、仮定、離散化、制約、C++ と Python の境界、有限精度の観測と数学的保証の違いを追跡し、未確認の理由を創作しない。
-- 計画には対象ファイルと検証方法を示す。実装後は計画との差、検証結果、未確認事項を照合し、説明と実装を同じ変更で整合させる。人間が仕様・理由・限界を説明できるよう補助し、理解が未確認ならその状態を保つ。
-- 軽微な修正は短い説明で済ませる。長大な計画、HTML、固定回数のレビュー、新しい文書階層を一律に増やさない。独立レビュー、権限、公開、commit の既存条件を維持し、追加 Agent や外部スキルを自動導入しない。
+Before substantial changes, record the purpose, exclusions, expected behavior, failures and acceptance criteria in the existing specification, issue or work record. Investigate available evidence and ask only about consequential unresolved choices, giving a recommendation and impact.
 
-参考: [仕様の理解を保つ AI 開発手法](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai)。説明の導線と確認項目は、このリポジトリ向けの運用である。
+Lead from the [index](docs/README.md) to [architecture](docs/architecture.md), related mathematical notes, [output formats](docs/data-analysis.md), code and tests. Link to detailed procedures. Give each major decision a heading or ID, rationale, alternatives, conditions and supported consequences. Trace domains, assumptions, discretization, constraints, the boundary between C++ and Python, and the distinction between finite-precision observations and mathematical guarantees. Leave undocumented reasons unverified.
 
-## Web UI の選定と運用境界
+Identify files and checks in the plan. Compare actual changes with that plan, update explanations with the implementation and report limitations. Help the owner explain the design without assuming understanding. Keep small changes brief. Avoid imposing HTML, long plans, extra hierarchies or fixed review counts. Preserve independent review, permission, publication and commit requirements. Do not automatically add agents or external skills. See [the article on understanding AI-assisted development](https://zenn.dev/avaintelligence/articles/dont-outsource-understanding-to-ai).
 
-対話的な Web UI は React・TypeScript と明示的な API 契約を基本とし、Streamlit を新規 UI の既定にしない。
-試作や可視化の手軽さだけを理由に選ばず、既存構成、利用者の操作、状態、図と表、失敗時の挙動、検証・配備方法を比較する。
-API・必要な永続化の設計を仕様と文書へ接続し、不要な DB やクラウドを追加しない。
-実装時は Modern Web Guidance、型検査、API 契約検査、build、実ブラウザーでの操作と表示の確認を行う。
+## Browser and runtime
 
-ローカル画面と API の仕様、起動方法、検証手順は [Web ダッシュボード](docs/web-dashboard.md) に記載する。数値計算と CSV／JSON の形式、既存の数学的な注意書きと PH 追跡を保持する。外部ホスティングの設定は追加しない。
+Prefer React and TypeScript with explicit API contracts for interactive pages. Evaluate the existing design, user actions, state, figures, tables, failures, checks and deployment before choosing a UI. Do not choose Streamlit by default or base this choice on ease of prototyping alone. Document APIs and necessary persistence without adding unneeded databases or cloud services.
 
-## データ処理の変更
+Follow Modern Web Guidance and check types, API contracts, builds and real browser interactions and layout. Keep local UI and API specifications, startup and tests in the [dashboard guide](docs/web-dashboard.md). Preserve calculations, CSV and JSON formats, mathematical caveats and PH tracking. Do not add external hosting configuration.
 
-取得・変換・保存を変更する場合は [データ処理の実践手順](docs/data-engineering-practice.md) を確認する。対象の入力版・粒度・キー、再実行、部分失敗、完成結果の読取り、復旧判定を既存契約に照合し、一時領域の合成入力で検証する。実データや外部 API での実運用と自動テストを区別し、既存の公開・費用・commit 条件を維持する。
+## Data changes
+
+When changing acquisition, transformation or storage, follow the [data engineering procedure](docs/data-engineering-practice.md). Check input versions, granularity, keys, reruns, partial failures, reads of completed results and recovery criteria against the contracts with synthetic inputs in temporary storage. Distinguish automated tests from operations on real data or external APIs. Preserve publication, cost and commit approvals.

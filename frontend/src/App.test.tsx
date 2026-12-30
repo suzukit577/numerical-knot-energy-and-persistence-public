@@ -3,6 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { LanguageProvider } from "./LanguageButton";
 import { App } from "./App";
 
 vi.mock("./Chart", () => ({ Chart: () => null }));
@@ -29,7 +30,7 @@ function button(text: string) {
   return result;
 }
 
-test("Retries the same view and filters after a failed update in a second view", async () => {
+test("Retains the selected view and filter through language changes and retries", async () => {
   const requests: string[] = [];
   let failSelected = true;
   vi.stubGlobal(
@@ -80,13 +81,27 @@ test("Retries the same view and filters after a failed update in a second view",
       };
     }),
   );
-  await act(async () => root.render(<App />));
+  await act(async () =>
+    root.render(
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>,
+    ),
+  );
   await act(async () => button("Second view").click());
   const select = container.querySelector("select")!;
   await act(async () => {
     select.value = "b";
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  const beforeSwitch = requests.length;
+  await act(async () => button("日本語").click());
+  expect(document.documentElement.lang).toBe("ja");
+  expect(button("表示を更新")).toBeTruthy();
+  expect(container.querySelector("select")?.value).toBe("b");
+  await act(async () => button("English").click());
+  expect(document.documentElement.lang).toBe("en");
+  expect(requests).toHaveLength(beforeSwitch);
   await act(async () => button("Update view").click());
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(
     "Temporary connection error",
