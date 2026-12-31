@@ -93,6 +93,51 @@ namespace
                check_estimate("endpoint contact", endpoint, 0.0, 1e-13);
     }
 
+    bool check_interpolation_at_three_scales()
+    {
+        const SegmentClearanceGuard guard;
+        for (const double s : {1e-6, 1.0, 1e6})
+        {
+            const auto square = [s](double y, double z)
+            {
+                return ClosedPolygon(
+                    {Vec3(-s, -y, z), Vec3(s, -y, z), Vec3(s, y, z), Vec3(-s, y, z)});
+            };
+            const auto start = square(s, 0.0);
+            const auto reversed = square(-s, 0.0);
+            // Both endpoints are simple. At t = 1/2 the two horizontal edges coincide.
+            const auto midpoint = [&](std::size_t i) -> Vec3
+            { return 0.5 * (start.vertices()[i] + reversed.vertices()[i]); };
+            const auto contact = phk::flow::estimate_segment_distance(midpoint(0), midpoint(1),
+                                                                      midpoint(2), midpoint(3));
+            if (!check_estimate("interpolated overlap", contact, 0.0, 0.0))
+            {
+                return false;
+            }
+            if (reversed.clearance_lower_bound() <= 0.0)
+            {
+                std::cerr << "geometry-check: invalid reversed square at scale " << s << '\n';
+                return false;
+            }
+            if (guard.inspect(start, reversed).accepted)
+            {
+                std::cerr << "geometry-check: missed a collision at scale " << s << '\n';
+                return false;
+            }
+
+            // Translation preserves all distances. The displacement bound can still be negative.
+            const auto small = guard.inspect(start, square(s, 0.25 * s));
+            const auto large = guard.inspect(start, square(s, 1.5 * s));
+            if (!small.accepted || small.clearance_lower_bound <= 0.0 || large.accepted ||
+                large.clearance_lower_bound >= 0.0)
+            {
+                std::cerr << "geometry-check: unexpected translation bound at scale " << s << '\n';
+                return false;
+            }
+        }
+        return true;
+    }
+
     bool check_crossing_rejection()
     {
         const ClosedPolygon current({Vec3(-1.0, -1.0, 0.0), Vec3(1.0, -1.0, 0.0),
@@ -112,7 +157,8 @@ namespace
 
 int main()
 {
-    if (!check_near_parallel_crossings() || !check_boundary_cases() || !check_crossing_rejection())
+    if (!check_near_parallel_crossings() || !check_boundary_cases() ||
+        !check_crossing_rejection() || !check_interpolation_at_three_scales())
     {
         return EXIT_FAILURE;
     }

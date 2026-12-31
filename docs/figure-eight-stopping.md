@@ -65,3 +65,9 @@ for start in "$grid"/96-2/starts/figure-eight/start-*.txt; do
     --method gradient-descent > "$start.csv" || echo "Failed initialization or descent for $start"
 done
 ```
+
+## Can the endpoints alone certify a step?
+
+Take an axis-aligned square of side 2s in the xy-plane, centered at the origin. Reverse the signs of all y coordinates. The two endpoint squares are simple, but the horizontal edges coincide halfway through linear interpolation. Now translate the original square by 1.5s along z. Every distance stays constant, yet subtracting twice the displacement from the initial clearance gives a negative bound. Translating by only 0.25s passes the test.
+
+The geometry check runs all three transitions at s = 10⁻⁶, 1 and 10⁶. The two rejections have different geometric explanations. The examples cannot classify any individual rejection in the figure-eight run. Run `make check-native` to repeat the checks.
